@@ -6,7 +6,7 @@ import Section from "../../components/sections/Section.astro";
 import { getSection } from "../../data/navigation";
 
 const section = getSection("resources");
-const lead = "Extras that sit around the language: tools for your coding agent, and help for when something does not work.";
+const lead = "Extras that sit around the language: the turf command, support for your editor, tools for your coding agent, and help for when something does not work.";
 const items = section.links.map((link) => ({ title: link.label, description: link.description ?? "", href: link.href }));
 ---
 
