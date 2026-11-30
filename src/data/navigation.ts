@@ -77,6 +77,8 @@ export const navigation: NavItem[] = [
     {
         label: "Resources",
         links: [
+            { label: "CLI support", href: "/resources/cli/", description: "The turf command, and how to get it." },
+            { label: "Editor support", href: "/resources/editors/", description: "VS Code, Neovim, Emacs and Sublime Text." },
             { label: "Agent skills", href: "/resources/agent-skills/", description: "Teach your coding agent Turf." },
             { label: "Troubleshooting", href: "/resources/troubleshooting/", description: "When something does not work." },
         ],

@@ -333,6 +333,9 @@ export const diagnosticsNote =
 export const smartNote =
     "With `--smart`, an error the compiler cannot fix by itself is passed to a small language model running locally through `llama.cpp`. No network is involved, and nothing runs on a clean compile. A suggestion is never trusted: it is applied to an isolated copy of your program and shown only if it removes the error without introducing another.";
 
+export const editorNote =
+    "The Turf extension for VS Code and its forks brings the compiler into your editor: errors as you type, completion, go to definition, rename and formatting. Neovim, Emacs and Sublime Text use the same language server, `turf-lsp`.";
+
 export const stdlibNote = "Names are `snake_case`; an operation that can fail returns `!T` and never a sentinel.";
 
 export const quickStart = `$ turf new hello

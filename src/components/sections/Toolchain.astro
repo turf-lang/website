@@ -1,6 +1,7 @@
 ---
-import { commandGroups, diagnostic, diagnosticsNote, smartNote, toolchainIntro } from "../../data/home";
+import { commandGroups, diagnostic, diagnosticsNote, editorNote, smartNote, toolchainIntro } from "../../data/home";
 import { paintDiagnostic } from "../../lib/terminal";
+import Button from "../ui/Button.astro";
 import CodeWindow from "../ui/CodeWindow.astro";
 import Text from "../ui/Text.astro";
 import Section from "./Section.astro";
@@ -31,4 +32,11 @@ import Section from "./Section.astro";
 
     <h3 class="mt-16 text-xl font-black tracking-[-0.03em] text-fg">Optional help from a local model</h3>
     <Text text={smartNote} class="mt-3 max-w-2xl leading-7 text-fg-muted" />
+
+    <h3 class="mt-16 text-xl font-black tracking-[-0.03em] text-fg">In your editor too</h3>
+    <Text text={editorNote} class="mt-3 max-w-2xl leading-7 text-fg-muted" />
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+        <Button href="/resources/editors/">Editor support</Button>
+        <Button href="/resources/cli/" variant="soft">CLI support</Button>
+    </div>
 </Section>
