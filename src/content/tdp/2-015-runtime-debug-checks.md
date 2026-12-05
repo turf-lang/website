@@ -7,6 +7,7 @@ status: proposed
 date: 2026-10-15
 authors:
   - Turf Team
+discussion: https://github.com/turf-lang/turf-lang/discussions/393
 ---
 
 ## Summary

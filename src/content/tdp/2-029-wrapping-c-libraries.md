@@ -8,6 +8,7 @@ date: 2026-10-25
 updated: 2026-10-25
 authors:
   - Turf Team
+discussion: https://github.com/turf-lang/turf-lang/discussions/385
 ---
 
 ## Summary

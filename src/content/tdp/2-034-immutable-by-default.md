@@ -7,6 +7,7 @@ status: draft
 date: 2026-11-29
 authors:
   - Turf Team
+discussion: https://github.com/turf-lang/turf-lang/discussions/380
 ---
 
 ## Summary
