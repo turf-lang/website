@@ -327,8 +327,7 @@ when its first parameter is a `User`; see
 ### Static methods
 
 A **static** method has no `self`. It is declared like an instance method,
-with `static` before `fn`, and is
-called with `::`:
+with `static` in front of `fn`, and is called with `::`:
 
 <Code title="structs_and_enums_static_methods.tr">
 ```turf
@@ -362,6 +361,31 @@ Static methods are reachable from other modules both fully qualified
 (`module::Type::method()`) and, after an on-demand import, bare
 (`Type::method()`).
 
+A file may add a static method to a struct it imports, the same way it adds an
+instance method, and calls it with either spelling. A method another module
+adds this way is callable only if that module marks it `pub`:
+
+<Code title="structs_and_enums_static_methods_2.tr">
+```turf
+import list;
+import list::List;
+
+static fn<T> List.mine(items: T[]): List<T> {
+    mut out: List<T> = List<T>::default();
+    for x in items {
+        out.push(x);
+    }
+    return out;
+}
+
+fn main(): int {
+    immut a = List::mine([1, 2, 3]);
+    immut b = list::List::mine([4, 5]);
+    return 0;
+}
+```
+</Code>
+
 ### Methods on generic structs
 
 A struct can take type parameters:
@@ -376,7 +400,8 @@ struct Box<T> {
 
 Every method on a generic struct repeats the struct's type parameters
 after `fn`. Omitting them is [`E138`](/docs/errors/e138/) (`` `Box` is generic, so its method `get` must declare the type parameters too ``: declare it
-as `fn<T> Box.get(...)`):
+as `fn<T> Box.get(...)`). A method that does not name them all binds its
+leading type parameters to the struct's by position:
 
 <Code title="structs_and_enums_methods_on_generic_2.tr">
 ```turf
@@ -467,20 +492,19 @@ fn main(): int { return f(); }
 ```text
 structs_and_enums_e034.tr (1 error)
 
-── error at line 4, col 5 [E034 · duplicate type name]
-
-  I found a second struct named `P`.
+● I found a second struct named `P`.
   A type name can be declared only once per file; another file or module may reuse it.
+  error [E034] duplicate type name · structs_and_enums_e034.tr:4:12
+
+  1 │ struct P { x: int }
+    │ ────── first declared here
+    ┊
+  4 │     struct P { y: int }     // E034: I found a second struct named `P`
+    │            ━ this type name is already taken
 
   Hint: Rename one of the two `P` declarations.
 
-  1 │ struct P { x: int }
-    │ - first declared here
-    ┊
-  4 │     struct P { y: int }     // E034: I found a second struct named `P`
-    │     ^~~~~~ this type name is already taken
-
-  Run `turf --explain E034` for more details.
+  More: turf explain E034
 ```
 </Diagnostic>
 
@@ -508,20 +532,23 @@ fn main(): int { return 0; }
 ```text
 structs_and_enums_e069.tr (1 error)
 
-── error at line 1, col 1 [E069 · struct layout cycle]
-
-  I cannot let the struct `A` contain itself by value.
+● I cannot let the struct `A` contain itself by value.
   cycle: A -> B -> A
-  Note: field `B::a` has type `A` (line 2, col 12)
+  error [E069] struct layout cycle · structs_and_enums_e069.tr:1:8
+
+  1 │ struct A { b: B }
+    │        ━   ─ field `A::b` has type `B`
+    │        │
+    │        this struct contains itself
+
+  Note: field `B::a` has type `A` · structs_and_enums_e069.tr:2:12
+
+  2 │ struct B { a: A }       // E069  cycle: A -> B -> A
+    │            ─
 
   Hint: Make one of these fields a reference or pointer (`&A`, `&?A`, `A*`) instead of holding the struct by value, which would give it no finite size.
 
-  1 │ struct A { b: B }
-    │ ^~~~~~     - field `A::b` has type `B`
-    │ │
-    │ this struct contains itself
-
-  Worth reading in full -- run `turf --explain E069` before you patch this one.
+  Read this one in full before you patch it: turf explain E069
 ```
 </Diagnostic>
 
@@ -540,20 +567,23 @@ fn main(): int { return 0; }
 ```text
 structs_and_enums_e069_2.tr (1 error)
 
-── error at line 1, col 1 [E069 · struct layout cycle]
-
-  I cannot let the struct `A_gen1_B` contain itself by value.
-  cycle: A_gen1_B -> B -> A_gen1_B
-  Note: field `B::back` has type `A<B>` (line 2, col 12)
-
-  Hint: Make one of these fields a reference or pointer (`&A_gen1_B`, `&?A_gen1_B`, `A_gen1_B*`) instead of holding the struct by value, which would give it no finite size.
+● I cannot let the struct `A<B>` contain itself by value.
+  cycle: A<B> -> B -> A<B>
+  error [E069] struct layout cycle · structs_and_enums_e069_2.tr:1:8
 
   1 │ struct A<T> { val: T }
-    │ ^~~~~~        --- field `A_gen1_B::val` has type `B`
-    │ │
-    │ this struct contains itself
+    │        ━      ─── field `A<B>::val` has type `B`
+    │        │
+    │        this struct contains itself
 
-  Worth reading in full -- run `turf --explain E069` before you patch this one.
+  Note: field `B::back` has type `A<B>` · structs_and_enums_e069_2.tr:2:12
+
+  2 │ struct B { back: A<B> }     // A<B> holds a B by value, and B holds that A<B>
+    │            ────
+
+  Hint: Make one of these fields a reference or pointer (`&A<B>`, `&?A<B>`, `A<B>*`) instead of holding the struct by value, which would give it no finite size.
+
+  Read this one in full before you patch it: turf explain E069
 ```
 </Diagnostic>
 

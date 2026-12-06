@@ -102,15 +102,15 @@ fn main(): int {
 ```text
 control_flow_e107.tr (1 error)
 
-── error at line 3, col 15 [E107 · missing opening brace or parenthesis]
-
-  I expected a `{` after the `if` condition. To choose between two expressions, use `give ... otherwise ...`.
-  Hint: Open the block with `{`, or the list with `(`, at the spot the arrow points to.
+● I expected a `{` after the `if` condition. To choose between two expressions, use `give ... otherwise ...`.
+  error [E107] missing opening brace or parenthesis · control_flow_e107.tr:3:15
 
   3 │     if n == 0 n = 1;
-    │               ^ an opening brace or parenthesis is missing here
+    │               ━ an opening brace or parenthesis is missing here
 
-  Run `turf --explain E107` for more details.
+  Hint: Open the block with `{`, or the list with `(`, at the spot the arrow points to.
+
+  More: turf explain E107
 ```
 </Diagnostic>
 
@@ -243,16 +243,15 @@ fn main(): int {
 ```text
 control_flow_e040.tr (1 error)
 
-── error at line 4, col 13 [E040 · unknown name]
+● I cannot find anything named `finished`.
+  error [E040] unknown name · control_flow_e040.tr:4:13
 
-  I cannot find anything named `finished`.
+  4 │     } while finished;
+    │             ━━━━━━━━ nothing of this name is in scope
 
   Hint: Declare it before you use it, for example `mut finished: int = 5;`.
 
-  4 │     } while finished;
-    │             ^~~~~~~~ nothing of this name is in scope
-
-  Run `turf --explain E040` for more details.
+  More: turf explain E040
 ```
 </Diagnostic>
 
@@ -371,7 +370,7 @@ The default step counts up, so `for i in 5..1 { ... }` never reaches its end and
 A `step` need not mention the loop variable, but one that never changes it, in a body that does not change it either, is almost certainly a mistake. The compiler warns:
 
 ```text
-The loop variable `i` is never changed by this loop's `step` or its body, so the loop runs forever, because `i` starts below the end value and never changes.
+Neither the `step` nor the body of this loop changes its variable `i`, so the loop never ends: `i` stays below the end value.
 ```
 
 If a different variable controls when the loop ends, use `while`.
@@ -405,15 +404,15 @@ fn main(): int {
 ```text
 control_flow_e120.tr (1 error)
 
-── error at line 2, col 5 [E120 · unsupported loop form]
-
-  I cannot use the `(index, value)` form in a range-based `for` loop.
-  Hint: Bind a single variable in a range-based `for` loop: `for i in 0..10 step i += 1 { }`.
+● I cannot use the `(index, value)` form in a range-based `for` loop.
+  error [E120] unsupported loop form · control_flow_e120.tr:2:9
 
   2 │     for (index, value) in 0..10 {
-    │     ^~~ this loop form is not supported
+    │         ━ this loop form is not supported
 
-  Run `turf --explain E120` for more details.
+  Hint: Bind a single variable in a range-based `for` loop: `for i in 0..10 step i += 1 { }`.
+
+  More: turf explain E120
 ```
 </Diagnostic>
 
@@ -585,16 +584,15 @@ fn main(): int {
 ```text
 control_flow_e005.tr (1 error)
 
-── error at line 5, col 5 [E005 · for loop over a non-array]
+● I cannot use for-each on the type `list::List<int>`, which is not an array or a string.
+  error [E005] for loop over a non-array · control_flow_e005.tr:5:18
 
-  I cannot use for-each on the type `list::List<int>`, which is not an array or a string.
+  5 │     for value in l {
+    │                  ━ this is not an array
 
   Hint: Loop over an array (`T[N]` or a `T[]` parameter) or a string, walk a `List` by index (`for i in 0..l.length()`), or loop over a `Map` through `keys()`.
 
-  5 │     for value in l {
-    │     ^~~ this is not an array
-
-  Run `turf --explain E005` for more details.
+  More: turf explain E005
 ```
 </Diagnostic>
 
@@ -659,16 +657,15 @@ fn main(): int {
 ```text
 control_flow_e007.tr (1 error)
 
-── error at line 2, col 5 [E007 · break, continue or return out of place]
-
-  I cannot use `break` outside of a loop.
-
-  Hint: Move `break` and `continue` inside a loop, and `return` inside a function.
+● I cannot use `break` outside of a loop.
+  error [E007] break, continue or return out of place · control_flow_e007.tr:2:5
 
   2 │     break;
-    │     ^~~~~ this is not inside a loop or a function
+    │     ━━━━━ this is not inside a loop or a function
 
-  Run `turf --explain E007` for more details.
+  Hint: Move the `break` into the loop it should leave, or remove it.
+
+  More: turf explain E007
 ```
 </Diagnostic>
 
@@ -824,7 +821,7 @@ fn main(): int {
 
 ### What may be deferred
 
-A deferred statement is a single statement: a call, an assignment, a loop. A loop or other statement that ends in a `}` takes a `;` after it. A block (`defer { ... }`) or a declaration (`defer mut q: int = 3;`) is a syntax error.
+A deferred statement is a single statement: a call, an assignment, a loop. A loop or other statement that ends in a `}` takes a `;` after it. A block (`defer { ... }`) or a declaration (`defer mut q: int = 3;`) is a syntax error, and so is a `defer` of a `defer` (`defer defer x = 1;`, [E103](/docs/errors/e103/)): the deferred statement runs while its block is already leaving, too late to register another. The compiler's fix removes the second `defer`. A loop inside a deferred statement may use `defer` in its own body, which runs at the end of each of its iterations.
 
 A deferred statement **cannot jump out of itself**. `return`, `break` and `continue` aimed at something outside the `defer` are error [E083](/docs/errors/e083/) (`` I cannot let a deferred statement `return` ``), and `try` is error [E095](/docs/errors/e095/), because a defer runs while the function is already leaving and has nowhere to go:
 
@@ -838,16 +835,15 @@ fn main(): int {
 ```text
 control_flow_e083.tr (1 error)
 
-── error at line 2, col 11 [E083 · control flow inside defer]
+● I cannot let a deferred statement `return`.
+  error [E083] control flow inside defer · control_flow_e083.tr:2:11
 
-  I cannot let a deferred statement `return`.
+  2 │     defer return 5;
+    │           ━━━━━━ this leaves a `defer`
 
   Hint: Move the `return` out of the `defer`: it would jump out of the enclosing function or loop, not just the deferred statement.
 
-  2 │     defer return 5;
-    │           ^~~~~~ this leaves a `defer`
-
-  Run `turf --explain E083` for more details.
+  More: turf explain E083
 ```
 </Diagnostic>
 
@@ -1012,16 +1008,15 @@ fn main(): int {
 ```text
 control_flow_e133.tr (1 error)
 
-── error at line 7, col 9 [E133 · duplicate matches pattern]
+● An earlier arm of this `compare` already matches this pattern, so this arm never runs.
+  error [E133] duplicate matches pattern · control_flow_e133.tr:7:9
 
-  An earlier arm of this `compare` already matches this pattern, so this arm never runs.
+  7 │         matches 1:
+    │         ━━━━━━━ this pattern is already matched
 
   Hint: Remove the duplicate arm, or combine it with the earlier one by stacking (`matches A:` then `matches B:` sharing one body).
 
-  7 │         matches 1:
-    │         ^~~~~~~ this pattern is already matched
-
-  Run `turf --explain E133` for more details.
+  More: turf explain E133
 ```
 </Diagnostic>
 
@@ -1305,18 +1300,17 @@ fn main(): int {
 ```text
 control_flow_e093.tr (1 error)
 
-── error at line 6, col 5 [E093 · non-exhaustive compare]
-
-  This `compare` on `Color` does not cover every case, and it has no `otherwise`.
+● This `compare` on `Color` does not cover every case, and it has no `otherwise`.
   Missing variants:
     Color::Blue
+  error [E093] non-exhaustive compare · control_flow_e093.tr:6:5
+
+  6 │     compare c {
+    │     ━━━━━━━ this `compare` does not cover every value
 
   Hint: Add an arm for each missing variant, or `otherwise:` (or `matches _:`) for the rest. A guarded arm does not count: its guard may be false.
 
-  6 │     compare c {
-    │     ^~~~~~~ this `compare` does not cover every value
-
-  Run `turf --explain E093` for more details.
+  More: turf explain E093
 ```
 </Diagnostic>
 

@@ -95,23 +95,20 @@ fn main(): int {
 ```text
 variables_and_types_e060.tr (1 error)
 
-── error at line 3, col 11 [E060 · immutable assignment]
-
-  I cannot change `limit`: it is immutable.
-
-  Hint: Declare it `mut` instead of `immut` to change it later.
+● I cannot change `limit`: it is immutable.
+  error [E060] immutable assignment · variables_and_types_e060.tr:3:5
 
   2 │     immut limit: int = 10;
-    │     - declared immutable here
+    │           ───── declared immutable here
   3 │     limit = 20;
-    │           ^ this is immutable
+    │     ━━━━━ this is immutable
 
+  Hint: Declare it `mut` instead of `immut` to change it later.
   Fix: replace 'immut' with 'mut'
   2 │     mut limit: int = 10;
-    │     ~~~
-  Check before applying: it adds warning E163.
+    │     ━━━
 
-  Run `turf --explain E060` for more details.
+  More: turf explain E060
 ```
 </Diagnostic>
 
@@ -130,16 +127,15 @@ fn main(): int {
 ```text
 variables_and_types_e128.tr (1 error)
 
-── error at line 2, col 5 [E128 · missing initializer]
+● The immutable variable `x` has no initial value, and nothing can assign it one later.
+  error [E128] missing initializer · variables_and_types_e128.tr:2:11
 
-  The immutable variable `x` has no initial value, and nothing can assign it one later.
+  2 │     immut x: int;
+    │           ━ this has no initial value
 
   Hint: Give `x` its value here, e.g. `immut x: int = 5;`, or declare it `mut`.
 
-  2 │     immut x: int;
-    │     ^~~~~ this has no initial value
-
-  Run `turf --explain E128` for more details.
+  More: turf explain E128
 ```
 </Diagnostic>
 
@@ -204,18 +200,17 @@ fn main(): int {
 ```text
 variables_and_types_e066.tr (1 error)
 
-── error at line 3, col 9 [E066 · type mismatch]
-
-  I cannot assign a `double` to `x`, which is an `int`.
-
-  Hint: Make both sides the same type: convert one with `to` (`x to int`), or change a declaration so the types agree.
+● I cannot assign a `double` to `x`, which is an `int`.
+  error [E066] type mismatch · variables_and_types_e066.tr:3:9
 
   2 │     mut x = 5;
-    │     - 'x' was inferred as 'int' here
+    │         ─ 'x' was inferred as 'int' here
   3 │     x = 5.5;
-    │         ^~~ this is a `double`
+    │         ━━━ this is a `double`
 
-  Run `turf --explain E066` for more details.
+  Hint: `x` is an `int`: assign it an `int` value, such as `0`, or convert this one with `to int`.
+
+  More: turf explain E066
 ```
 </Diagnostic>
 
@@ -257,18 +252,17 @@ fn main(): int {
 ```text
 variables_and_types_e008.tr (1 error)
 
-── error at line 3, col 18 [E008 · variable read before it has a value]
+● I cannot use `x` (type `int`) before it has a value.
+  error [E008] variable read before it has a value · variables_and_types_e008.tr:3:18
 
-  I cannot use `x` (type `int`) before it has a value.
+  2 │     mut x: int;
+    │         ─ declared here
+  3 │     mut y: int = x;
+    │                  ━ read here before it has a value
 
   Hint: Assign to `x` on every path before it is used.
 
-  2 │     mut x: int;
-    │     - declared here
-  3 │     mut y: int = x;
-    │                  ^ read here before it has a value
-
-  Run `turf --explain E008` for more details.
+  More: turf explain E008
 ```
 </Diagnostic>
 
@@ -311,19 +305,18 @@ fn main(): int {
 ```text
 variables_and_types_e008_2.tr (1 error)
 
-── error at line 8, col 21 [E008 · variable read before it has a value]
+● I cannot use `last` (type `int`) before it has a value.
+  error [E008] variable read before it has a value · variables_and_types_e008_2.tr:8:21
 
-  I cannot use `last` (type `int`) before it has a value.
+  2 │     mut last: int;
+    │         ──── declared here
+    ┊
+  8 │     mut copy: int = last;
+    │                     ━━━━ read here before it has a value
 
   Hint: Assign to `last` on every path before it is used.
 
-  2 │     mut last: int;
-    │     - declared here
-    ┊
-  8 │     mut copy: int = last;
-    │                     ^~~~ read here before it has a value
-
-  Run `turf --explain E008` for more details.
+  More: turf explain E008
 ```
 </Diagnostic>
 
@@ -699,16 +692,15 @@ fn main(): int {
 ```text
 variables_and_types_e076.tr (1 error)
 
-── error at line 2, col 5 [E076 · integer literal out of range]
+● The literal 9223372036854775808 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  error [E076] integer literal out of range · variables_and_types_e076.tr:2:18
 
-  The literal 9223372036854775808 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  2 │     mut x: int = 9223372036854775808;
+    │                  ━━━━━━━━━━━━━━━━━━━ this literal does not fit its type
 
   Hint: Write a smaller number: `int` is the widest integer type.
 
-  2 │     mut x: int = 9223372036854775808;
-    │     ^~~ this literal does not fit its type
-
-  Run `turf --explain E076` for more details.
+  More: turf explain E076
 ```
 </Diagnostic>
 
@@ -745,16 +737,15 @@ fn main(): int {
 ```text
 variables_and_types_e076_2.tr (1 error)
 
-── error at line 3, col 5 [E076 · integer literal out of range]
+● The literal 9223372036854775808 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  error [E076] integer literal out of range · variables_and_types_e076_2.tr:3:18
 
-  The literal 9223372036854775808 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  3 │     immut past = top + 1;
+    │                  ━━━━━━━ this literal does not fit its type
 
   Hint: Write a smaller number: `int` is the widest integer type.
 
-  3 │     immut past = top + 1;
-    │     ^~~~~ this literal does not fit its type
-
-  Run `turf --explain E076` for more details.
+  More: turf explain E076
 ```
 </Diagnostic>
 

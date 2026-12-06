@@ -188,11 +188,48 @@ In an expression, `<` always means “less than”, so `identity<int>(3)` and `B
 
 **Calls to a generic function infer the type arguments from the arguments.**
 `identity(42)` binds `T` to `int` because the argument is an `int`; `first(arr)`
-binds `T` to `int` because `arr` is `int[3]`. Every type parameter must appear
-in the parameter list, since that is the only place it can be inferred from
-(`fn<T> make(): T` is [E129](/docs/errors/e129/) at the declaration). A [size
-parameter](#size-parameters) is the exception: a call takes it from an array
-argument, or else from the type the result is stored into.
+binds `T` to `int` because `arr` is `int[3]`.
+
+**A type parameter that only the return type mentions comes from where the
+result goes.** `fn<T> make(): T` and `fn<T> parse(s: string): !T` are
+ordinary generic functions. A call takes `T` from its written type arguments
+(`make::<int>()`), or else from the type its result goes into: a declaration's
+type (`mut n: int = make();`), the left side of an assignment, the return type
+of the function a `return` is in, or the parameter it is passed to when the
+callee is a single function with known parameter types. A call under `try` or
+`recover` takes the type of that whole expression, so
+`mut n: int = try parse(s);` makes `T` an `int`. The order is fixed: written
+type arguments first, then the arguments, then the place, and the place only
+fills what is still open. It never chooses between overloads. With none of
+them (`mut x = make();`, `make() + 1`, `make();`) the call is [E129](/docs/errors/e129/), and its hint
+shows both spellings. A method's own type parameter follows the same rule
+(`immut s: string = p.make();`), but a method takes no written type arguments.
+A type parameter that neither a parameter nor the return type mentions
+(`fn<T> f(): int`) could never be bound, and is [E129](/docs/errors/e129/) at the declaration. A
+[size parameter](#size-parameters) follows the same order: a call takes it from
+an array argument, or else from the type the result is stored into.
+
+<Program file="generics_and_operators_how_type_arguments.tr">
+```turf
+fn<T> zero(): T {
+    mut a: T[1];
+    return a[0];
+}
+
+fn main(): int {
+    mut n: int = zero();
+    immut s: string = zero();
+    immut d = zero::<double>();
+    printline(s == "");   // true
+    printline(d);         // 0
+    return n;
+}
+```
+```text
+true
+0
+```
+</Program>
 
 **Every argument that mentions a type parameter must agree on it.** Inference
 never widens: with `fn<T> pair(a: T, b: T): T`, `pair(1, 2.5)` and
@@ -216,7 +253,7 @@ writes `T` and takes `N` from the target, as without `::<...>`. The `::` is what
 makes this readable: `identity<int>(3)` is two comparisons, `identity < int`
 and `... > (3)`, so it does not parse ([E110](/docs/errors/e110/)).
 
-<Code title="generics_and_operators_how_type_arguments.tr">
+<Code title="generics_and_operators_how_type_arguments_2.tr">
 ```turf
 import test;
 
@@ -246,7 +283,7 @@ a generic struct takes them from its receiver) are each [E148](/docs/errors/e148
 (`x.f()` is `f(x)`): its type parameters come from the receiver and the
 arguments, or are written after the name.
 
-<Program file="generics_and_operators_how_type_arguments_2.tr">
+<Program file="generics_and_operators_how_type_arguments_3.tr">
 ```turf
 fn<T> pick(a: T, b: T): T {
     return b;
@@ -282,7 +319,7 @@ takes nothing from the context and does not warn. `Box::default()` and
 `Box::new(...)` read them from the declared type of the variable, parameter,
 field, return type or element they are assigned to:
 
-<Code title="generics_and_operators_how_type_arguments_3.tr">
+<Code title="generics_and_operators_how_type_arguments_4.tr">
 ```turf
 import list::List;
 import test;
@@ -346,18 +383,31 @@ fn main(): int {
 ```text
 generics_and_operators_e129.tr (1 error)
 
-── error at line 4, col 5 [E129 · nothing to infer a type from]
+● I cannot infer the type arguments of a generic type.
+  error [E129] nothing to infer a type from · generics_and_operators_e129.tr:4:13
 
-  I cannot infer the type arguments of a generic type.
+  4 │     mut l = List::default();
+    │             ━━━━━━━━━━━━━━━ nothing here gives a type
 
   Hint: Write the type argument where it is built, e.g. `List<int>::default()`, or on the variable, e.g. `mut l: List<int> = ...;`: `guess` has nothing to infer it from here.
 
-  4 │     mut l = List::default();
-    │     ^~~ nothing here gives a type
-
-  Run `turf --explain E129` for more details.
+  More: turf explain E129
 ```
 </Diagnostic>
+
+**A constructor's own arguments give the type arguments when nothing else
+does.** `mut b = Box::new(42);` is a `Box<int>`, and `Pair::new("a", 1)` a
+`Pair<string, int>`: with no written type arguments and no type the value goes
+into, `::new(...)` is inferred exactly as a generic function call is. Literals
+take their `guess` default (`42` is `int`), and two arguments that give one
+type parameter two types are [E056](/docs/errors/e056/) (`Two::new(1, 2.0)` for `fn<T> Two.new(a: T,
+b: T)`). A declared or expected type still wins: `mut b: Box<double> =
+Box::new(4);` stores `4.0`. A type parameter no argument mentions
+(`fn<T> Cell.new(n: int)`) leaves nothing to infer, and `mut c = Cell::new(4);`
+is [E129](/docs/errors/e129/) like `List::default()` above. The collections have constructors that
+carry the element type for this: `List::from([1, 2, 3])` is a `List<int>` and
+`Set::from(["a", "b"])` a `Set<string>`. The argument binds `T` first, so
+`mut d: List<double> = List::from([1, 2]);` is [E066](/docs/errors/e066/); write `[1.0, 2.0]`.
 
 Write the type on the declaration, `mut l: List<int> = List::default();`, or
 where the value is built, `mut l = List<int>::default();`. The second spelling
@@ -368,7 +418,7 @@ builds exactly what the first one does. After a name, `<` begins type
 arguments only when the list closes with `>` immediately followed by `::`;
 anywhere else it is the less-than operator, so `f(a < b, c > d)` still compares.
 
-<Code title="generics_and_operators_how_type_arguments_4.tr">
+<Code title="generics_and_operators_how_type_arguments_5.tr">
 ```turf
 import list::List;
 import map::Map;
@@ -396,7 +446,7 @@ fn main(): int {
 
 Generic types nest freely, with or without a space between the closing `>`s:
 
-<Code title="generics_and_operators_how_type_arguments_5.tr">
+<Code title="generics_and_operators_how_type_arguments_6.tr">
 ```turf
 import list::List;
 import map::Map;
@@ -543,16 +593,15 @@ fn main(): int {
 ```text
 generics_and_operators_e129_2.tr (1 error)
 
-── error at line 10, col 17 [E129 · nothing to infer a type from]
+● I cannot tell the size `N` of the array `fill` returns: no argument has it, and nothing says what type the result is.
+  error [E129] nothing to infer a type from · generics_and_operators_e129_2.tr:10:13
 
-  I cannot tell the size `N` of the array `fill` returns: no argument has it, and nothing says what type the result is.
+  10 │     mut d = fill(0);       // E129: `guess` gives no size
+     │             ━━━━ nothing here gives a type
 
   Hint: Store the result where its type is written, e.g. `mut a: int[8] = fill(...);`.
 
-  10 │     mut d = fill(0);       // E129: `guess` gives no size
-     │                 ^ nothing here gives a type
-
-  Run `turf --explain E129` for more details.
+  More: turf explain E129
 ```
 </Diagnostic>
 
@@ -589,15 +638,15 @@ fn main(): int {
 ```text
 generics_and_operators_e150.tr (1 error)
 
-── error at line 1, col 16 [E150 · size parameter used where it can't be]
-
-  The type parameters of a struct are types, and `N:` declares a size parameter, which only a function can have.
-  Hint: Give the struct a fixed-size array field such as `items: T[8]`, or a `List<T>`.
+● The type parameters of a struct are types, and `N:` declares a size parameter, which only a function can have.
+  error [E150] size parameter used where it can't be · generics_and_operators_e150.tr:1:16
 
   1 │ struct Buffer<N: size> {
-    │                ^ a size parameter cannot be used here
+    │                ━ a size parameter cannot be used here
 
-  Run `turf --explain E150` for more details.
+  Hint: Give the struct a fixed-size array field such as `items: T[8]`, or a `List<T>`.
+
+  More: turf explain E150
 ```
 </Diagnostic>
 
@@ -635,24 +684,27 @@ fn main(): int {
 ```text
 generics_and_operators_e138.tr (1 error)
 
-── error at line 5, col 8 [E138 · missing type arguments]
-
-  `Box` is generic, so its method `broken` must declare the type parameters too.
-
-  Hint: Declare it as `fn<T> Box.broken(...)`, with the same parameters as `struct Box<T>`.
+● `Box` is generic, so its method `broken` must declare the type parameters too.
+  error [E138] missing type arguments · generics_and_operators_e138.tr:5:8
 
   5 │ fn Box.broken(): int {
-    │        ^~~~~~ type arguments are missing here
+    │        ━━━━━━ type arguments are missing here
 
+  Hint: Declare it as `fn<T> Box.broken(...)`, with the same parameters as `struct Box<T>`.
   Fix: insert '<T>' after 'fn'
   5 │ fn<T> Box.broken(): int {
-    │   ~~~
+    │   ━━━
 
-  Run `turf --explain E138` for more details.
+  More: turf explain E138
 ```
 </Diagnostic>
 
-A method can declare further type parameters of its own alongside the struct's,
+A method that names every one of the struct's type parameters binds them by
+name. One that does not binds its leading type parameters to the struct's by
+position: in `fn<U> Wrap.pick(other: U): U` on `struct Wrap<T>`, `U` is
+`Wrap`'s `T`, so on a `Wrap<int>` the method takes and returns an `int`.
+
+A method can declare further type parameters of its own after the struct's,
 and a method on a non-generic struct can be generic too. Each is inferred from
 the method's arguments:
 
@@ -812,21 +864,20 @@ fn main(): int {
 ```text
 generics_and_operators_e124.tr (1 error)
 
-── error at line 15, col 19 [E124 · values can't be compared]
-
-  In this instantiation: I cannot compare a `Point` with a `Point` using `<`.
-
-  Hint: Compare two operands of the same type, converting one with `to` where they differ.
+● In this instantiation: I cannot compare a `Point` with a `Point` using `<`.
+  error [E124] values can't be compared · generics_and_operators_e124.tr:15:12
 
    5 │ fn<T> largest(a: T, b: T): T {
-     │       ------- in the generic declaration `largest`
+     │       ─────── in the generic declaration `largest`
    6 │     if (a < b) {
-     │           - the error itself, inside `largest<Point>`
+     │           ─ the error itself, inside `largest<Point>`
      ┊
   15 │     return largest(p, q).x;     // E124: Point has no `<`
-     │                   ^ these values cannot be compared
+     │            ━━━━━━━ these values cannot be compared
 
-  Run `turf --explain E124` for more details.
+  Hint: Order by a field, e.g. `a.x < b.x`, or declare `operator <(a: Point, b: Point): bool` for `Point`.
+
+  More: turf explain E124
 ```
 </Diagnostic>
 
@@ -866,21 +917,40 @@ fn main(): int {
 ```text
 generics_and_operators_e124_2.tr (1 error)
 
-── error at line 12, col 6 [E124 · values can't be compared]
+● In this instantiation: I cannot compare two `Big` structs with `==`: a struct has no built-in comparison.
+  error [E124] values can't be compared · generics_and_operators_e124_2.tr:12:7
 
-  In this instantiation: I cannot compare two `Big` structs with `==`: a struct has no built-in comparison.
-  Note: `Set<Big>.add` needs `Set<Big>.contains` here (lib/std/collections/set.tr, line 156, col 13)
-  Note: `Set<Big>.contains` needs `Set<Big>.index_of` here (lib/std/collections/set.tr, line 152, col 16)
-  Note: `Set<Big>.index_of` needs `Set<Big>.bucket_find` here (lib/std/collections/set.tr, line 144, col 31)
-  Note: the error itself, inside `Set<Big>.bucket_find` (lib/std/collections/set.tr, line 70, col 40)
-  Note: in the generic declaration `set::Set.bucket_find` (lib/std/collections/set.tr, line 59, col 11)
+  12 │     s.add(b);
+     │       ━━━ these values cannot be compared
+
+  Note: `Set<Big>.add` needs `Set<Big>.contains` here · lib/std/collections/set.tr:156:14
+
+  156 │     if (self.contains(item)) {
+      │              ────────
+
+  Note: `Set<Big>.contains` needs `Set<Big>.index_of` here · lib/std/collections/set.tr:152:17
+
+  152 │     return self.index_of(item) >= 0;
+      │                 ────────
+
+  Note: `Set<Big>.index_of` needs `Set<Big>.bucket_find` here · lib/std/collections/set.tr:144:32
+
+  144 │     immutable slot: int = self.bucket_find(item);
+      │                                ───────────
+
+  Note: the error itself, inside `Set<Big>.bucket_find` · lib/std/collections/set.tr:70:40
+
+  70 │         if (b != -2 && self.h.items[b] == item) {
+     │                                        ──
+
+  Note: in the generic declaration `set::Set.bucket_find` · lib/std/collections/set.tr:59:11
+
+  59 │ fn<T> Set.bucket_find(item: T): int {
+     │           ───────────
 
   Hint: Compare the fields you care about, e.g. `a.x == b.x`, or declare `operator ==` for the type.
 
-  12 │     s.add(b);
-     │      ^ these values cannot be compared
-
-  Run `turf --explain E124` for more details.
+  More: turf explain E124
 ```
 </Diagnostic>
 
@@ -922,17 +992,16 @@ fn main(): int {
 ```text
 generics_and_operators_e079.tr (1 error)
 
-── error at line 7, col 16 [E079 · generic instantiation limit exceeded]
-
-  I stopped a chain of generic instantiations at 65 deep.
+● I stopped a chain of generic instantiations at 65 deep.
   chain: wrap<int> -> wrap<&int> -> wrap<&&int> -> wrap<&&&int> -> wrap<&&&&int> -> ... 56 more ... -> wrap<&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&... -> wrap<&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&... -> wrap<&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&... -> wrap<&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&...
+  error [E079] generic instantiation limit exceeded · generics_and_operators_e079.tr:7:12
+
+  7 │     return wrap(&v);
+    │            ━━━━ instantiated too many times from here
 
   Hint: Make the generic stop requesting a larger instantiation of itself at some concrete depth. A chain that never bottoms out, even an intentional one such as a type-level count, is past what I will instantiate.
 
-  7 │     return wrap(&v);
-    │                ^ instantiated too many times from here
-
-  Run `turf --explain E079` for more details.
+  More: turf explain E079
 ```
 </Diagnostic>
 
@@ -1097,16 +1166,15 @@ fn main(): int {
 ```text
 generics_and_operators_e028.tr (1 error)
 
-── error at line 1, col 1 [E028 · operator overload for two built-in types]
+● I cannot accept `operator +(int, int)`, because both operand types are built in.
+  error [E028] operator overload for two built-in types · generics_and_operators_e028.tr:1:1
 
-  I cannot accept `operator +(int, int)`, because both operand types are built in.
+  1 │ operator +(a: int, b: int): int {
+    │ ━━━━━━━━ both operands of this operator are built-in types
 
   Hint: Make at least one operand a struct or a `string`: overloading an operator between two built-in types would make ordinary arithmetic ambiguous.
 
-  1 │ operator +(a: int, b: int): int {
-    │ ^ both operands of this operator are built-in types
-
-  Run `turf --explain E028` for more details.
+  More: turf explain E028
 ```
 </Diagnostic>
 
@@ -1210,16 +1278,15 @@ fn main(): int {
 ```text
 generics_and_operators_e057.tr (1 error)
 
-── error at line 12, col 21 [E057 · operator applied to the wrong kind of value]
-
-  I cannot use `+` on a `Vec2` and a `double`.
-
-  Hint: Declare `operator +(a: Vec2, b: double): T { ... }`, or make the operands match an existing overload's parameter types exactly: an operator never converts an `int` to a `double`.
+● I cannot use `+` on a `Vec2` and a `double`.
+  error [E057] operator applied to the wrong kind of value · generics_and_operators_e057.tr:12:21
 
   12 │     mut w: Vec2 = v + 1.0;
-     │                     ^ this operator does not apply to these operands
+     │                     ━ this operator does not apply to these operands
 
-  Run `turf --explain E057` for more details.
+  Hint: Declare `operator +(a: Vec2, b: double): Vec2 { ... }`, or make the operands match an existing overload's parameter types exactly: an operator never converts an `int` to a `double`.
+
+  More: turf explain E057
 ```
 </Diagnostic>
 
@@ -1436,16 +1503,15 @@ fn main(): int {
 ```text
 generics_and_operators_e098.tr (1 error)
 
-── error at line 12, col 13 [E098 · write to a temporary]
-
-  I cannot assign to part of what an `operator[]` read returned: it is a copy, so the write would be lost.
-
-  Hint: Read the element into a variable, change that, and store it back: `mut e: T = x[i]; e.field = v; x[i] = e;`. `x[i]` returns the element by value, so a write would change only a copy. Writing through a pointer or reference element, or into a nested list (`grid[i][j] = v`), is fine.
+● I cannot assign to part of what an `operator[]` read returned: it is a copy, so the write would be lost.
+  error [E098] write to a temporary · generics_and_operators_e098.tr:12:13
 
   12 │     bs[0].a = 50;
-     │             ^ this is a temporary value
+     │             ━ this is a temporary value
 
-  Run `turf --explain E098` for more details.
+  Hint: Read the element into a variable, change that, and store it back: `mut e: Big = x[i]; e.field = v; x[i] = e;`. `x[i]` returns the element by value, so a write would change only a copy. Writing through a pointer or reference element, or into a nested list (`grid[i][j] = v`), is fine.
+
+  More: turf explain E098
 ```
 </Diagnostic>
 
@@ -1518,16 +1584,15 @@ fn main(): int {
 ```text
 generics_and_operators_e126.tr (1 error)
 
-── error at line 15, col 10 [E126 · operation not supported here]
+● I cannot use `+=` through `operator[]`.
+  error [E126] operation not supported here · generics_and_operators_e126.tr:15:10
 
-  I cannot use `+=` through `operator[]`.
+  15 │     c[0] += 1;
+     │          ━━ this is not supported here
 
   Hint: Write it out: `x[i] = x[i] + y;`.
 
-  15 │     c[0] += 1;
-     │          ^~ this is not supported here
-
-  Run `turf --explain E126` for more details.
+  More: turf explain E126
 ```
 </Diagnostic>
 
@@ -1632,16 +1697,15 @@ fn main(): int {
 ```text
 generics_and_operators_e097.tr (1 error)
 
-── error at line 1, col 1 [E097 · invalid generic operator]
+● `operator +` is generic, but none of its operands is a type declared in this file.
+  error [E097] invalid generic operator · generics_and_operators_e097.tr:1:1
 
-  `operator +` is generic, but none of its operands is a type declared in this file.
+  1 │ operator<T> +(a: T, b: T): T {
+    │ ━━━━━━━━ this generic operator is not valid
 
   Hint: Make an operand a struct or enum declared here, such as `List<T>` in the module that declares `List`.
 
-  1 │ operator<T> +(a: T, b: T): T {
-    │ ^ this generic operator is not valid
-
-  Run `turf --explain E097` for more details.
+  More: turf explain E097
 ```
 </Diagnostic>
 
@@ -1671,16 +1735,15 @@ fn main(): int {
 ```text
 generics_and_operators_e080.tr (1 error)
 
-── error at line 3, col 1 [E080 · operator orphan rule violation]
+● `operator +` does not own any of its operand types.
+  error [E080] operator orphan rule violation · generics_and_operators_e080.tr:3:1
 
-  `operator +` does not own any of its operand types.
+  3 │ operator<T> +(a: List<T>, b: List<T>): List<T> {
+    │ ━━━━━━━━ neither the operator nor its types are declared here
 
   Hint: Declare the operator in module `list`, where `list::List` is declared, or make an operand a struct or enum declared in the main file. An operator then never depends on import order.
 
-  3 │ operator<T> +(a: List<T>, b: List<T>): List<T> {
-    │ ^ neither the operator nor its types are declared here
-
-  Run `turf --explain E080` for more details.
+  More: turf explain E080
 ```
 </Diagnostic>
 

@@ -263,18 +263,17 @@ fn main(): int {
 ```text
 memory_and_safety_e081.tr (1 error)
 
-── error at line 4, col 13 [E081 · possible null dereference]
-
-  I cannot access the field `val` of `n`, which might be `null` here.
-
-  Hint: Add a null check first, for example `if (n != null) { ... }`, and access `.val` only inside it.
+● I cannot access the field `val` of `n`, which might be `null` here.
+  error [E081] possible null dereference · memory_and_safety_e081.tr:4:12
 
   3 │ fn first_val(n: &?Node): int {
-    │              - declared here
+    │              ─ declared here
   4 │     return n.val;       // E081: I cannot access the field `val` of `n`, which might be `null` here
-    │             ^ this may be `null`
+    │            ━ this may be `null`
 
-  Run `turf --explain E081` for more details.
+  Hint: Add a null check first, for example `if n != null { ... }`, and access `.val` only inside it.
+
+  More: turf explain E081
 ```
 </Diagnostic>
 
@@ -296,16 +295,15 @@ fn main(): int {
 ```text
 memory_and_safety_e082.tr (1 error)
 
-── error at line 4, col 14 [E082 · unnarrowed nullable-to-safe-reference cast]
-
-  I cannot cast `n` to a non-null reference here, because it might be `null`.
-
-  Hint: Narrow it first with a direct null check, for example `if (n != null) { ... n to &T ... }`, so the cast runs only where it is known to be safe.
+● I cannot cast `n` to a non-null reference here, because it might be `null`.
+  error [E082] unnarrowed nullable-to-safe-reference cast · memory_and_safety_e082.tr:4:12
 
   4 │     return n to &Node;  // E082: I cannot cast `n` to a non-null reference here, because it might be `null`
-    │              ^~ this may be `null`, and nothing has checked it
+    │            ━ this may be `null`, and nothing has checked it
 
-  Run `turf --explain E082` for more details.
+  Hint: Narrow it first with a direct null check, for example `if n != null { ... n to &Node ... }`, so the cast runs only where it is known to be safe.
+
+  More: turf explain E082
 ```
 </Diagnostic>
 
@@ -427,16 +425,15 @@ fn main(): int {
 ```text
 memory_and_safety_e086.tr (1 error)
 
-── error at line 6, col 5 [E086 · dangling reference escape]
+● I cannot let a reference into this function's own local storage be returned, because it would dangle when this function returns.
+  error [E086] dangling reference escape · memory_and_safety_e086.tr:6:12
 
-  I cannot let a reference into this function's own local storage be returned, because it would dangle when this function returns.
+  6 │     return &c;          // E086: I cannot let it be returned
+    │            ━━ this reference outlives what it points at
 
   Hint: Copy it onto the GC heap first with `heap(value)`, which gives a reference that outlives this function, or return or store a reference you received as a parameter instead of a local's.
 
-  6 │     return &c;          // E086: I cannot let it be returned
-    │     ^~~~~~ this reference outlives what it points at
-
-  Worth reading in full -- run `turf --explain E086` before you patch this one.
+  Read this one in full before you patch it: turf explain E086
 ```
 </Diagnostic>
 
@@ -503,16 +500,15 @@ fn main(): int {
 ```text
 memory_and_safety_e086_2.tr (1 error)
 
-── error at line 6, col 15 [E086 · dangling reference escape]
+● I cannot let a reference into this function's own local storage be stored into a field that outlives this function, because it would dangle when this function returns.
+  error [E086] dangling reference escape · memory_and_safety_e086_2.tr:6:17
 
-  I cannot let a reference into this function's own local storage be stored into a field that outlives this function, because it would dangle when this function returns.
+  6 │     head.next = &tmp;   // E086: I cannot let it be stored into a field that outlives this function
+    │                 ━━━━ this reference outlives what it points at
 
   Hint: Copy it onto the GC heap first with `heap(value)`, which gives a reference that outlives this function, or return or store a reference you received as a parameter instead of a local's.
 
-  6 │     head.next = &tmp;   // E086: I cannot let it be stored into a field that outlives this function
-    │               ^ this reference outlives what it points at
-
-  Worth reading in full -- run `turf --explain E086` before you patch this one.
+  Read this one in full before you patch it: turf explain E086
 ```
 </Diagnostic>
 
@@ -534,16 +530,15 @@ fn main(): int {
 ```text
 memory_and_safety_e086_3.tr (1 error)
 
-── error at line 7, col 9 [E086 · dangling reference escape]
+● I cannot let a reference into this function's own local storage be pushed into a collection, because it would dangle when this function returns.
+  error [E086] dangling reference escape · memory_and_safety_e086_3.tr:7:15
 
-  I cannot let a reference into this function's own local storage be pushed into a collection, because it would dangle when this function returns.
+  7 │     into.push(&it);     // E086: I cannot let it be pushed into a collection
+    │               ━━━ this reference outlives what it points at
 
   Hint: Copy it onto the GC heap first with `heap(value)`, which gives a reference that outlives this function, or return or store a reference you received as a parameter instead of a local's.
 
-  7 │     into.push(&it);     // E086: I cannot let it be pushed into a collection
-    │         ^ this reference outlives what it points at
-
-  Worth reading in full -- run `turf --explain E086` before you patch this one.
+  Read this one in full before you patch it: turf explain E086
 ```
 </Diagnostic>
 
@@ -566,16 +561,15 @@ fn main(): int {
 ```text
 memory_and_safety_e086_4.tr (1 error)
 
-── error at line 8, col 5 [E086 · dangling reference escape]
+● I cannot let a reference into this function's own local storage be returned inside a struct or array, because it would dangle when this function returns.
+  error [E086] dangling reference escape · memory_and_safety_e086_4.tr:8:12
 
-  I cannot let a reference into this function's own local storage be returned inside a struct or array, because it would dangle when this function returns.
+  8 │     return h;           // E086: I cannot let it be returned inside a struct or array value
+    │            ━ this reference outlives what it points at
 
   Hint: Copy it onto the GC heap first with `heap(value)`, which gives a reference that outlives this function, or return or store a reference you received as a parameter instead of a local's.
 
-  8 │     return h;           // E086: I cannot let it be returned inside a struct or array value
-    │     ^~~~~~ this reference outlives what it points at
-
-  Worth reading in full -- run `turf --explain E086` before you patch this one.
+  Read this one in full before you patch it: turf explain E086
 ```
 </Diagnostic>
 
@@ -644,16 +638,15 @@ fn main(): int {
 ```text
 memory_and_safety_e001.tr (1 error)
 
-── error at line 3, col 16 [E001 · array bounds]
+● I cannot use `a[3]`, because `a` has only 3 elements.
+  error [E001] array bounds · memory_and_safety_e001.tr:3:17
 
-  I cannot use `a[3]`, because `a` has only 3 elements.
+  3 │     printline(a[3]);        // E001: I cannot use `a[3]`, because `a` has only 3 elements
+    │                 ━ this index is outside the array
 
   Hint: Use an index from 0 to 2, or `-1` to `-3` to count from the end.
 
-  3 │     printline(a[3]);        // E001: I cannot use `a[3]`, because `a` has only 3 elements
-    │                ^ this index is outside the array
-
-  Run `turf --explain E001` for more details.
+  More: turf explain E001
 ```
 </Diagnostic>
 
@@ -873,16 +866,15 @@ fn main(): int {
 ```text
 memory_and_safety_e130.tr (1 error)
 
-── error at line 6, col 17 [E130 · raw pointer outside unsafe]
+● I cannot use the raw pointer type `void*` outside an `unsafe` block.
+  error [E130] raw pointer outside unsafe · memory_and_safety_e130.tr:6:15
 
-  I cannot use the raw pointer type `void*` outside an `unsafe` block.
+  6 │     mem::free(s to void*);      // E130
+    │               ━━━━━━━━━━ this needs `unsafe`
 
   Hint: Wrap this in `unsafe { }`: an untyped pointer has no safe reference to use instead.
 
-  6 │     mem::free(s to void*);      // E130
-    │                 ^~ this needs `unsafe`
-
-  Worth reading in full -- run `turf --explain E130` before you patch this one.
+  Read this one in full before you patch it: turf explain E130
 ```
 </Diagnostic>
 

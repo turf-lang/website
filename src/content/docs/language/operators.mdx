@@ -200,16 +200,15 @@ fn main(): int {
 ```text
 operators_e076.tr (1 error)
 
-── error at line 2, col 5 [E076 · integer literal out of range]
+● The literal 9223372036854775808 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  error [E076] integer literal out of range · operators_e076.tr:2:18
 
-  The literal 9223372036854775808 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  2 │     mut c: int = 9223372036854775807 + 1;
+    │                  ━━━━━━━━━━━━━━━━━━━━━━━ this literal does not fit its type
 
   Hint: Write a smaller number: `int` is the widest integer type.
 
-  2 │     mut c: int = 9223372036854775807 + 1;
-    │     ^~~ this literal does not fit its type
-
-  Run `turf --explain E076` for more details.
+  More: turf explain E076
 ```
 </Diagnostic>
 
