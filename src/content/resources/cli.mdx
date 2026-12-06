@@ -1,0 +1,124 @@
+---
+title: "CLI support"
+description: "The turf command: how to get it, what it does, and where each part is documented."
+lead: "Everything you do with Turf from a terminal goes through one command, `turf`. It makes projects, builds and runs them, runs their tests, formats the code and fetches dependencies. This page shows you how to get it and where to read about each part."
+outcomes:
+  - "Know what `turf` is, and how it differs from the compiler `turfc`."
+  - "Install `turf` with the installer, Homebrew, Scoop or a download."
+  - "Find the right page for each command."
+---
+
+## What is the CLI?
+
+**CLI** is short for **command-line interface**: a program you use by typing commands into a terminal, instead of clicking buttons. Turf's CLI is a single command, `turf`.
+
+When you install Turf you get two programs that work as a team:
+
+<Cards>
+  <Card title="turf">
+    The command you type. It knows about projects, tests and dependencies, and it runs the compiler for you.
+  </Card>
+  <Card title="turfc">
+    The compiler. It turns your `.tr` files into a program your computer can run. You never need to type it yourself.
+  </Card>
+</Cards>
+
+When you type `turf run`, this is what happens:
+
+<Flow>
+  <FlowStep label="turf run" mono>you type this</FlowStep>
+  <FlowStep label="turf reads turf.toml">and fetches what the project needs</FlowStep>
+  <FlowStep label="turfc compiles" mono>and prints any errors</FlowStep>
+  <FlowStep label="your program runs">and turf passes on its exit status</FlowStep>
+</Flow>
+
+`turf` never changes what the compiler says. The errors you see are the compiler's own, word for word.
+
+## Get it
+
+`turf` comes inside every Turf release, together with `turfc` and the standard library. There is nothing separate to install. Pick the way that suits you:
+
+<Tabs labels={["Installer", "Homebrew", "Scoop", "By hand"]}>
+  <Tab>
+    The installer works on Linux, macOS and Windows. It is the way the [installation guide](/learn/installation/) walks through, step by step.
+
+    <Command title="Linux and macOS" text="curl -fsSL https://turflang.org/install.sh | sh" />
+    <Command title="Windows (PowerShell)" text="irm https://turflang.org/install.ps1 | iex" />
+
+    Upgrade later with `turf upgrade`.
+  </Tab>
+  <Tab>
+    On macOS (Apple Silicon) and Linux, if you use [Homebrew](https://brew.sh):
+
+    <Command text="brew install turf-lang/turf/turf" />
+
+    Upgrade later with `brew upgrade turf`. The recipe is in [turf-lang/homebrew-turf](https://github.com/turf-lang/homebrew-turf).
+  </Tab>
+  <Tab>
+    On Windows, if you use [Scoop](https://scoop.sh):
+
+    <Command title="PowerShell">
+    ```sh
+    scoop bucket add turf-lang https://github.com/turf-lang/scoop-turf
+    scoop install turf-lang/turf
+    ```
+    </Command>
+
+    Upgrade later with `scoop update turf`. The manifest is in [turf-lang/scoop-turf](https://github.com/turf-lang/scoop-turf).
+  </Tab>
+  <Tab>
+    Download the archive for your computer from the [download page](/download/), unpack it anywhere, and run `bin/turf` or put `bin/` on your `PATH`.
+  </Tab>
+</Tabs>
+
+<Callout tone="note" title="Homebrew and Scoop install the standard build">
+
+They install the plain build, without the runtime for `--smart`. For `--smart`, use the installer with `--smart`, or download a `-smart` archive. The [download page](/download/) explains the difference.
+
+</Callout>
+
+Then check that it works:
+
+<Command text="turf version" />
+
+It prints the version of `turf` and of the compiler `turfc` behind it. Paste this into any bug report.
+
+## What it can do
+
+Some commands work on a single `.tr` file. Others work on a **project**, which is a folder with a `turf.toml` file in it.
+
+| You want to | Type |
+|---|---|
+| Start a new program | `turf new hello` |
+| Start a new library | `turf new shapes --lib` |
+| Build and run a project | `turf run` |
+| Run a single file | `turf run hello.tr` |
+| Look for errors without building | `turf check` |
+| Run the tests | `turf test` |
+| Tidy the code's layout | `turf fmt --write` |
+| Add a dependency | `turf add <name> --git <url> --tag <tag>` |
+| Find out what an error code means | `turf explain E001` |
+| Move to a newer Turf | `turf upgrade` |
+
+`turf help` lists every command, and `turf help <command>` explains one.
+
+## Read more
+
+<Cards>
+  <Card title="The command line and diagnostics" href="/docs/tooling/cli-and-diagnostics/">
+    Every flag, optimization levels, debugging, `--smart`, and how errors are printed.
+  </Card>
+  <Card title="Projects and packages" href="/docs/tooling/projects-and-packages/">
+    `turf.toml`, dependencies, the lock file and tests.
+  </Card>
+  <Card title="Error codes" href="/docs/errors/">
+    Every compiler error, with what causes it and how to fix it.
+  </Card>
+  <Card title="Editor support" href="/resources/editors/">
+    The same compiler inside your editor, underlining errors as you type.
+  </Card>
+</Cards>
+
+## Get the source
+
+`turf` is written in Go and lives in the [turf-cli](https://github.com/turf-lang/turf-cli) repository. Report a problem with a command in its [issues](https://github.com/turf-lang/turf-cli/issues). If something does not work, try [Troubleshooting](/resources/troubleshooting/) first.

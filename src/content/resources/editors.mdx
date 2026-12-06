@@ -1,0 +1,207 @@
+---
+title: "Editor support"
+description: "The Turf extension for VS Code and its forks, and the language server for Neovim, Emacs and Sublime Text."
+lead: "Your editor can check Turf code while you type. It underlines mistakes, suggests names, jumps to where things are defined and tidies the layout. In VS Code that takes one install. In Neovim, Emacs or Sublime Text it takes a download and a few lines of setup."
+outcomes:
+  - "Know what a language server is, and why the editor agrees with the compiler."
+  - "Install the Turf extension in VS Code, VSCodium, Cursor or Windsurf."
+  - "Set up Turf in Neovim, Emacs or Sublime Text."
+---
+
+## What is a language server?
+
+A **language server** is a program that runs quietly next to your editor. Every time you type, the editor sends it your code, and it sends back what it found: an error here, a list of names you could mean there.
+
+<Flow>
+  <FlowStep label="you type">in your editor</FlowStep>
+  <FlowStep label="turf-lsp checks it" mono>with the real compiler</FlowStep>
+  <FlowStep label="the editor shows it">red underlines, hints, suggestions</FlowStep>
+</Flow>
+
+Turf's language server is called `turf-lsp`. It has the Turf compiler built in, so it finds exactly the errors `turf build` would, with the same error codes. The editor and the compiler never disagree.
+
+## Pick your editor
+
+<Cards>
+  <Card title="VS Code" tag="one click" href="#vs-code">
+    Install the Turf extension. The language server and the standard library come with it.
+  </Card>
+  <Card title="VSCodium, Cursor, Windsurf" tag="one click" href="#vs-code">
+    The same extension, from Open VSX.
+  </Card>
+  <Card title="Neovim" tag="a few lines" href="#neovim-emacs-and-sublime-text">
+    Download the server, then add a filetype and two lines of Lua.
+  </Card>
+  <Card title="Emacs and Sublime Text" tag="a few lines" href="#neovim-emacs-and-sublime-text">
+    Download the server, then paste a short config.
+  </Card>
+</Cards>
+
+## VS Code
+
+<Steps>
+  <Step title="Install the extension">
+    Install **Turf** (`turflang.turf`) from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=turflang.turf). In VSCodium, Cursor, Windsurf or another fork, install it from [Open VSX](https://open-vsx.org/extension/turflang/turf). Or, from a terminal:
+
+    <Command text="code --install-extension turflang.turf" />
+  </Step>
+  <Step title="Open a .tr file">
+    That's it. There is nothing to configure. Errors appear as you type.
+  </Step>
+  <Step title="Install the toolchain to run programs">
+    Editing needs nothing more. To **run** a program from the editor, install the `turf` command too: see [CLI support](/resources/cli/).
+  </Step>
+</Steps>
+
+The extension is published for Linux x64, Windows x64 and macOS on Apple Silicon. It works over Remote - SSH, in WSL and in dev containers. It does not run in the browser (vscode.dev), because it needs your files on disk.
+
+<Callout tone="tip" title="Projects suggest it for you">
+
+`turf new` writes a `.vscode/extensions.json` into every new project. Anyone who opens the project in VS Code is asked whether to install the Turf extension.
+
+</Callout>
+
+### Running programs
+
+The extension adds **Run** and **Run Tests** links above `main` and in test files, a Run button in the editor's title bar, and these commands (press **Ctrl + Shift + P** and type "Turf"):
+
+| Command | What it does |
+|---|---|
+| Turf: Run, Build, Check, Run Tests | Runs `turf` on the project or file. Needs the toolchain. |
+| Turf: Show Status | What is running, and which standard library it found. |
+| Turf: Show Language Server Log | Opens the server's log. |
+| Turf: Restart Language Server | Restarts the server. |
+
+A project's tests also appear in the **Testing** view, one entry per test.
+
+### Settings
+
+You rarely need these, but they are there:
+
+| Setting | What it does |
+|---|---|
+| `turf.format.onSave` | Tidy the file every time you save. Off by default. |
+| `turf.toolchain.path` | Where `turf` is, if it is not on your `PATH` or in `~/.turf`. |
+| `turf.codeLens.enable` | The Run links above `main`. On by default. |
+| `turf.trace.server` | Log everything the editor and server say to each other, for bug reports. |
+
+## Neovim, Emacs and Sublime Text
+
+Any editor that can talk to a language server can use `turf-lsp`. First download it, then tell your editor about it.
+
+### 1. Get the server
+
+Download `turf-lsp-<platform>-<version>` for your computer from the [turf-lsp releases](https://github.com/turf-lang/turf-lsp/releases) and unpack it. Keep its folders as they are:
+
+<FileTree title="turf-lsp-<platform>-<version>/">
+  <TreeItem name="bin/" dir>put this folder on your PATH</TreeItem>
+  <TreeItem name="turf-lsp" depth={1}>the server</TreeItem>
+  <TreeItem name="turf" depth={1}>the project helper, for turf.toml projects</TreeItem>
+  <TreeItem name="lib/" dir>next to bin/</TreeItem>
+  <TreeItem name="std/" depth={1} dir>the standard library</TreeItem>
+</FileTree>
+
+The server finds the standard library in `lib/` next to its own folder, so you don't need to set anything else. Check it with:
+
+<Command text="turf-lsp --version" />
+
+### 2. Tell your editor
+
+<Tabs labels={["Neovim", "Emacs", "Sublime Text"]}>
+  <Tab>
+    Neovim 0.11 or later, no plugin needed. Neovim thinks `.tr` files are something else, so first tell it they are Turf. Put this early in your `init.lua`:
+
+    ```lua
+    vim.filetype.add({ extension = { tr = 'turf' } })
+    vim.lsp.enable('turf_lsp')
+    ```
+
+    Then save this as `~/.config/nvim/lsp/turf_lsp.lua`:
+
+    ```lua
+    return {
+      cmd = { 'turf-lsp' },
+      filetypes = { 'turf' },
+      root_markers = { 'turf.toml', '.git' },
+    }
+    ```
+
+    Using nvim-lspconfig instead? The [Neovim setup page](https://github.com/turf-lang/turf-lsp/blob/master/editors/neovim/README.md) has that version, and how to format on save.
+  </Tab>
+  <Tab>
+    With `eglot`, which comes with Emacs 29 and later. Add this to your init file:
+
+    ```elisp
+    (define-derived-mode turf-mode prog-mode "Turf"
+      "Major mode for editing Turf source files.")
+    (add-to-list 'auto-mode-alist '("\\.tr\\'" . turf-mode))
+
+    (with-eval-after-load 'eglot
+      (add-to-list 'eglot-server-programs
+                   '(turf-mode . ("turf-lsp"))))
+    (add-hook 'turf-mode-hook #'eglot-ensure)
+    ```
+
+    Using `lsp-mode` instead? The [Emacs setup page](https://github.com/turf-lang/turf-lsp/blob/master/editors/emacs/README.md) has that version. `lsp-mode` also colours the code using the server; `eglot` does not.
+  </Tab>
+  <Tab>
+    Install the [LSP](https://packagecontrol.io/packages/LSP) package. Sublime needs to know `.tr` files are Turf, so save this as `Packages/User/Turf.sublime-syntax` (**Preferences → Browse Packages…**):
+
+    ```yaml
+    %YAML 1.2
+    ---
+    name: Turf
+    file_extensions: [tr]
+    scope: source.turf
+    contexts:
+      main: []
+    ```
+
+    Then open **Preferences → Package Settings → LSP → Settings** and add:
+
+    ```json
+    {
+      "clients": {
+        "turf-lsp": {
+          "enabled": true,
+          "command": ["turf-lsp"],
+          "selector": "source.turf"
+        }
+      }
+    }
+    ```
+
+    The [Sublime Text setup page](https://github.com/turf-lang/turf-lsp/blob/master/editors/sublime/README.md) has the details.
+  </Tab>
+</Tabs>
+
+## What you get
+
+The same in every editor, because it all comes from the server:
+
+| Feature | What it means |
+|---|---|
+| Diagnostics | Errors and warnings, with their codes, underlined as you type. |
+| Completion | Names in scope, struct fields and methods, `module::` members. Picking a module you haven't imported adds the `import`. |
+| Signature help and inlay hints | The parameters of the function you are calling, and each argument's name. |
+| Hover and go to definition | What a name is, and a jump to where it is defined, even inside the standard library. |
+| References and rename | Every use of a name, and renaming them all at once. |
+| Quick fixes | Add a missing `import`, sort imports, mark an unused variable with `_`. |
+| Formatting | Tidies the layout of a file or a selection, changing only the lines that need it. |
+| Projects | In a `turf.toml` project, `import` finds your modules and dependencies just like `turf build`. |
+
+Not there yet: call and type hierarchies, and a debugger. For debugging, build with `-g` and use `gdb`.
+
+<Callout tone="try" title="Try it">
+
+Open a `.tr` file and type `fn main(): int { return "hi"; }`. The string is underlined right away. Hover over it to read the error and its code, then look the code up with `turf explain`.
+
+</Callout>
+
+## If something goes wrong
+
+In VS Code, click **Turf** in the status bar: it shows whether the server is running and what it found. The [Troubleshooting](/resources/troubleshooting/#the-editor-and-the-language-server) page lists the usual problems and their fixes.
+
+## Get the source
+
+The language server, the VS Code extension and the setup for every editor live in the [turf-lsp](https://github.com/turf-lang/turf-lsp) repository. Report a problem in its [issues](https://github.com/turf-lang/turf-lsp/issues).
