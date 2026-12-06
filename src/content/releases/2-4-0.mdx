@@ -1,54 +1,293 @@
 ---
 tag: "v2.4.0"
 title: "Closures and generics"
-description: "The next release adds functions you can write inline and pass around, closures that capture variables, generic inference that reads the arguments you already wrote, and diagnostics that show the related code, recognize common mistakes and report every independent error in one run."
+description: "Lambdas and closures, generic inference that reads the arguments you already wrote, and diagnostics that put the message first, recognize common mistakes and report every independent error in one run."
+date: 2026-12-06
 highlights:
   - "Anonymous functions, `fn(x: int): int { return x * 2; }`, and named functions as values."
   - "Closures that capture variables and can outlive the function that made them."
   - "`Box::new(42)` is a `Box<int>` without writing the type, and `List::from([1, 2, 3])` is a `List<int>`."
-  - "Notes that print the related code, and messages that recognize `let`, a missing `mut` or `=` where `==` was meant."
   - "Every independent error in one run, with `--error-limit`."
+  - "A new diagnostic layout that starts with the message, with colour only on a terminal (`--color`), notes that show the related code and messages that recognize another language's spelling."
 ---
 
-<Callout tone="note" title="Not released yet">
-This page is a preview. It describes what the 2.4.0 line is planned to carry, from milestone 2.4.0 ([#367](https://github.com/turf-lang/turf-lang/issues/367) to [#372](https://github.com/turf-lang/turf-lang/issues/372)). Nothing here has shipped. Items can move to a later release, and this page is rewritten with the real notes when 2.4.0 ships.
-</Callout>
+Turf 2.4.0 changes nothing you have already written. Every program that
+compiled with 2.3 compiles and behaves the same.
 
-Version 2.4.0 changes nothing you have already written. Everything in it is additive: it accepts programs that 2.3 rejects, and rejects none that 2.3 accepts.
+The theme of this release is closures and generics.
 
-## Closures
+## Language
 
-This is [TDP-2-009](/tdp/2-009/), phases 1 and 2.
+### Lambdas
 
-- **Anonymous functions.** `fn(x: int): int { return x * 2; }` is an expression. One that uses nothing from around it is as thin as a function pointer, so function values in `extern` struct fields keep their size.
-- **Functions as values.** A named function can be stored, `mut f = square;`, and called through the variable.
-- **Arrays of function values.** `(fn(int): int)[2]` is an array of two functions. `fn(int): int[2]` still means a function that returns an array.
-- **Captures.** A lambda that uses a local variable captures it, and can be returned and called after the function that made it has returned. Values are captured by value and heap objects by reference, as assignment already behaves. Safe code still cannot keep a stack address that could dangle.
+`fn(params): R { body }` is now an expression: a function with no name, whose
+value is a function value like a named function's. Store it, pass it, return
+it, put it in an array, or call it where it is written.
+
+```turf
+fn apply(f: fn(int): int, x: int): int {
+    return f(x);
+}
+
+fn main(): int {
+    immut twice = fn(x: int): int { return x * 2; };
+    printline(twice(4));                                     // 8
+    printline(apply(fn(x: int): int { return x - 1; }, 4)); // 3
+
+    mut ops: (fn(int): int)[2] = [twice, fn(x: int): int { return x * x; }];
+    printline(ops[1](5));                                    // 25
+    return 0;
+}
+```
+
+A lambda has no type parameters of its own, but one written inside a generic
+function can use that function's.
+
+### Closures
+
+A lambda can use the locals and parameters of the function around it,
+`self` included. It captures a copy of each one when its expression is
+evaluated, and it can be returned and called after that function has
+returned:
 
 ```turf
 fn make_adder(n: int): fn(int): int {
     return fn(x: int): int { return x + n; };
 }
+
+fn main(): int {
+    immut add5 = make_adder(5);
+    printline(add5(1)); // 6
+    return 0;
+}
 ```
 
-`List.map`, `filter` and a closure-based `http` router follow in 2.5.0, with lambda parameter types read from where the lambda is used.
+The lambda's copies cannot be assigned (`E198`). To share state that the
+lambda changes, capture a reference from `heap(...)` or a collection: they
+name the same object inside and outside the lambda. Capturing a reference
+to a local, or a `T[]` parameter, is `E199`.
 
-## Generic inference
+A lambda that captures nothing is still one C function pointer and can be
+passed to an `extern fn`. One that captures cannot (`E200`), and a function
+type that C reads stays one pointer in every later release
+(`docs/development/FREEZE.md`, F-FN-3, F-FN-4). Two function values are equal
+when they run the same code with the same captured values.
 
-This is [TDP-2-010](/tdp/2-010/).
+See [Lambdas](/docs/language/functions-and-modules/#lambdas).
 
-- **Type arguments from a constructor's arguments.** `mut b = Box::new(42);` is a `Box<int>`, and `Pair::new("a", 1)` is a `Pair<string, int>`. A declared type still wins when there is one. `List::default()` has no argument to read and keeps its `List<int>::default()` spelling.
-- **Type parameters only in the return type.** `fn<T> make(): T` is accepted. A call states the type through what it is assigned to or a type argument: `mut a: int = make();` and `make::<int>()`.
-- **`List::from` and `Set::from`.** `mut l = List::from([1, 2, 3]);` is a `List<int>`.
+### Type arguments from what is already written
+
+A generic struct's `::new(...)` takes its type arguments from its own
+arguments when nothing else gives them, as a generic function call does:
+
+```turf
+struct Box<T> {
+    v: T
+}
+
+fn<T> Box.new(v: T): void {
+    self.v = v;
+}
+
+fn main(): int {
+    mut b = Box::new(42);              // Box<int>
+    mut d: Box<double> = Box::new(4);  // the declared type still wins: 4.0
+    return b.v - 42;
+}
+```
+
+A type parameter that only the return type mentions is allowed. A call
+takes it from written type arguments or from the type its result goes into,
+`try` and `recover` included:
+
+```turf
+fn<T> zero(): T {
+    mut a: T[1];
+    return a[0];
+}
+
+fn main(): int {
+    mut n: int = zero();         // T is int
+    immut s = zero::<string>();  // T written
+    return n;
+}
+```
+
+`mut x = zero();` has nothing to say what `T` is, and is `E129` at that call.
+A type parameter that neither a parameter nor the return type mentions is
+still `E129` at the declaration.
+
+### `List::from` and `Set::from`
+
+`List::from([1, 2, 3])` is a `List<int>` of three elements, and
+`Set::from([3, 1, 3])` a `Set<int>` holding 3 and 1. Both take a slice as well.
+
+See [How type arguments are chosen](/docs/language/generics-and-operators/#how-type-arguments-are-chosen).
 
 ## Diagnostics
 
-This is the second half of [TDP-2-028](/tdp/2-028/).
+### Every mistake in one run
 
-- **Notes that show the related code.** "`P` is declared here" prints the line it means, instead of a line and column inside the message.
-- **Messages that recognize the intent.** A declaration without `mut` or `immut`, `let` or `var` from another language, `=` where a condition needs `==`, an unclosed bracket reported where it opened, and a type written before its name each get a message that says what was probably meant, and a `Fix:` when one edit is right.
-- **Every independent error in one run.** A file with three unrelated mistakes reports three errors, not one. A mistake is reported once, without the errors that follow from it. `--error-limit` caps the output, 20 by default.
+The compiler reports every independent mistake in a run, not the first one.
+After an error it goes on at the next statement, in the same function and in
+every other one: a file with type errors in three functions prints
+`(3 errors)`, and a syntax error in one function no longer hides a mistake in
+the next.
+
+```text
+$ turf check main.tr
+main.tr (3 errors)
+
+● I cannot find anything named `missing`.
+  ...
+● I cannot store an `int` in `flag`, which is a `bool`.
+  ...
+● I cannot store an `int` in `z`, which is a `string`.
+  ...
+```
+
+One mistake is reported once. A variable whose declaration failed
+(`immut a = missing;`) is not reported again at each use, and editors show its
+type as `unknown`.
+
+The first 20 errors are printed. `--error-limit <n>` changes that (`0` prints
+every one), and a run with more says how many it did not show. The exit
+status is unchanged. Driver interface 1.17.
+
+### A new layout, sentence first
+
+A diagnostic now starts with what is wrong, in plain words, and the code and
+place follow it:
+
+```text
+● I cannot find a type named `Piont`.
+  error [E042] unknown type · main.tr:3:12
+
+  3 │     mut p: Piont = Point::default();
+    │            ━━━━━ no type of this name
+
+  Hint: Write `Point` instead.
+  Fix: replace 'Piont' with 'Point'
+  3 │     mut p: Point = Point::default();
+    │            ━━━━━
+
+  More: turf explain E042
+```
+
+The place is `file:line:col`, which editors and most terminals open with a
+click. In a terminal the parts have colours of their own, and names from
+your code stand apart from the compiler's words; a terminal that reports 256
+colours gets a fuller palette. `--diagnostics=json` is unchanged.
+
+A script that reads the text output finds the code as `[E0NN]` on the line
+under the message, as before. A script that matched the old first line
+(`── error at line N, col M [E0NN · name]`) needs the new one, or
+`--diagnostics=json`.
+
+### Colour only where it can be shown
+
+`turfc` colours its output only on a terminal. A pipe, a file, a CI log or an
+issue report gets plain text, with no escape codes. `--color=auto|always|never`
+chooses (`auto` is the default); `NO_COLOR` turns colour off, and
+`FORCE_COLOR` or `CLICOLOR_FORCE` turn it on for a tool that shows the output
+in a terminal of its own. See [`--color`](/docs/tooling/cli-and-diagnostics/).
+
+### The underline is where the mistake is
+
+Errors underline the part they are about: the callee of a call, the field or
+method of an access, the index of an index, the name of a declaration, the
+type of a parameter, the value returned or assigned, the argument of an
+annotation, the operand of a `to` whose value is wrong. A missing `;` is
+reported just after the statement it ends, not at the next line.
+
+### Hints go by the declared type
+
+A value of the wrong type gets a hint from what the declaration, the
+assignment target or the return type wants, with a value of that type:
+
+```text
+● I cannot store an `int` in `label`, which is a `string`.
+  ...
+  Hint: `label` is a `string`: give it a `string` value, such as `""`, or convert this one with `to string`.
+```
+
+### Hints in Turf syntax
+
+Overload lists and candidate notes are written as Turf declares them,
+`area(w: int, h: int): int`. A lambda written the way another language does
+(`(x) => x + 1`, `|x| x + 1`, `lambda x: x + 1`, `function(x) ...`) is one
+error that names the shape and shows the Turf form,
+`fn(x: int): int { return x + 1; }`.
+
+Other languages' spellings get the Turf one too: `let y = 3;` and `var y = 3;`
+say to write `immut` or `mut` (with a fix), `fn twice<T>(x: T)` says type
+parameters come right after `fn`, as in `fn<T> twice(x: T)`, and
+`less<P>(a, b)` gets the `::` fix that `less<int>(a, b)` already had. A generic
+instance is named as written, `A<B>`, and a hint for a call into a generic
+function shows `twice::<bool>(...)`. A misspelt name gets a hint that
+names the close one ("Write `count` instead.") only when the two really are
+close: `N` is not offered `v`, nor `Point` `int`.
+
+### Every warning has a code
+
+Every warning prints its code, `warning [E163] unused variable`, so
+`--allow`, `--warn`, `--deny` and `[lints]` can name each one.
+
+### `--smart` adds to the diagnostic
+
+The model's suggestion is a block of its own, `✦ The model suggests`, under
+the compiler's diagnostic, which it no longer replaces. What its checks found
+is a short list (`✓ compiles  ✓ no new warning ...`).
+
+## Tools
+
+- The driver interface is now 1.17. 1.16 added `--color`, and 1.17 added
+  `--error-limit`. `turfc --version --json` lists them as `color` and
+  `error-limit`.
+- The query facade (`include/turf/Analysis.h`) answers what the analysis
+  found about a node from that analysis's own result: `symbolOf()`,
+  `indexSymbolOf()`, `functionOf()`, `scopeKindOf()`, `typeAt()`,
+  `definitionOf()` and `typeOf()`. A tool reads these, not fields of the
+  syntax tree, and two analyses running on two threads do not see each
+  other's results.
+- A type read from the tree is the type as written, `Node` and not
+  `json::Node`, so spans and hover text show what the program says.
+
+## Bug fixes
+
+- A static method that a file declares on a struct it imports,
+  `static fn List.mine(...)` called as `List::mine(...)`, is found at its call.
+  It was E054.
+
+These were found by the fuzzer. Each was a crash or an internal error, and none
+was a wrong program that compiled.
+
+- `defer defer x = 1;` crashed the compiler. It is E103, with a fix that removes
+  the second `defer`. A `defer` inside a loop that is itself deferred, run by a
+  `break`, could crash it too, and now runs at the end of each iteration.
+- A struct declared inside a function that holds itself by value, or names an
+  unknown type, and is then defaulted, overflowed the compiler's stack. It is
+  E069 or E042.
+- A `(` right after a function's closing `}` was read as a call of that
+  function, which with a `compile_error` test before it reached code
+  generation. It starts something new and is reported as the syntax error it
+  is.
+- A method whose type parameters do not name its struct's, `fn<U> Wrap.pick(other: U): U`
+  on `struct Wrap<T>`, called with an argument of another type than the
+  receiver's, was an internal error. Its leading type parameters are the
+  struct's by position, so on a `Wrap<int>` the call takes an `int`, and a
+  `string` is E056.
 
 ## For contributors
 
-- The results of resolution and type checking move into a semantic model kept apart from the syntax tree, with one type-inference engine. It is what lets the compiler keep going after an error.
+- What the semantic passes find about a node, its type, its symbol, the
+  function a call chose, a lambda's captures, is kept in a `SemanticModel`
+  owned by the compilation and keyed by node id, not in fields of the AST.
+  There is one type-inference engine. See `docs/development/changes/F-S3.md`.
+- A type the parser builds is never modified (INV-TYPE-4). The AST holds type
+  syntax (`TypeRepr`), resolution builds new semantic types from it, and
+  structural semantic types are interned in a `TypeTable`. See
+  `docs/development/changes/F-S3b.md`.
+- A statement that fails to parse or to check is skipped and its block goes on,
+  and a value whose type could not be decided has the undecided type, which no
+  later check reports again. See `docs/development/changes/DX-8.md`.
