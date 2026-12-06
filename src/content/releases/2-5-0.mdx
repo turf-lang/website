@@ -1,0 +1,129 @@
+---
+tag: "v2.5.0"
+title: "Iteration, patterns and errors"
+description: "The next release lets `for` walk every standard collection, gives `List` closure-taking methods, keeps slices in structs, makes `compare` an expression with ranges and enums that carry data, shows the path an error took, and lets two modules import each other."
+highlights:
+  - "`list.map(fn(x) { return x * 2; })`: a lambda reads its types from where it is passed, and `List` gets `map`, `filter` and `find`."
+  - "`for item in items` walks a `List`, `Set`, `Stack`, `Queue` or `Map`."
+  - "A `Slice<T>` can be stored in a struct, returned and kept in a collection, and still never dangles."
+  - "`compare` gives a value, matches ranges, and enum variants carry data."
+  - "An error that ends the program prints every call it came back through."
+  - "Two modules can import each other."
+---
+
+<Callout tone="note" title="Not released yet">
+This page is a preview. It describes what the 2.5.0 line is planned to carry, from milestone 2.5.0 ([#401](https://github.com/turf-lang/turf-lang/issues/401) to [#409](https://github.com/turf-lang/turf-lang/issues/409)). Nothing here has shipped, and the final spelling of new syntax is settled when it is built. Items can move to a later release, and this page is rewritten with the real notes when 2.5.0 ships.
+</Callout>
+
+Version 2.5.0 changes nothing you have already written. Everything in it is additive: it accepts programs that 2.4 rejects, and rejects none that 2.4 accepts.
+
+## Closures in use
+
+This is [TDP-2-009](/tdp/2-009/), phase 3.
+
+- **Lambda types from where the lambda is passed.** Where a function type is expected, a lambda's parameter types are read from it, and its return type from its `return` when the callee leaves it open. The fully annotated form `fn(x: int): int { ... }` stays valid. A lambda with nothing to read from, such as `mut f = fn(x) { ... };`, still needs its types written, as it does today (E128, E129).
+- **`List.map`, `List.filter` and `List.find`.** They take a closure, so the closures from 2.4.0 have somewhere to go.
+- **A router that takes closures.** An `http` handler can capture what it needs, such as the server's configuration, without a global.
+
+```turf
+immut doubled = list.map(fn(x) { return x * 2; });
+server.get("/hello", fn(req, res) { res.send_text(200, greeting); });
+```
+
+## Iteration
+
+This is [TDP-2-011](/tdp/2-011/), its first half.
+
+- **`for` over collections.** `for item in items` walks a `List`, `Set`, `Stack` or `Queue`, and a `Map` by its keys. Today that is E005 and needs an index loop. The compiler turns it into the index loop you would have written, with the same bounds check and the same machine code.
+- **Your own types too.** A type with `length(): int` and `get(i: int)` can be walked the same way. If one of the two is missing or has the wrong type, the error names it.
+- **Changing a collection while you walk it** behaves as the hand-written loop does, and the reference says exactly how.
+
+```turf
+for item in items {
+    printline(item);
+}
+```
+
+## Slices you can keep
+
+This is [TDP-2-011](/tdp/2-011/), its second half.
+
+- **A `Slice<T>` is an ordinary value.** It can be a struct field, a return value or an element of a collection, including a view into a `List<T>`. Today storing or returning one is E140.
+- **It still never dangles.** A view of collected memory keeps that memory alive. A view of a stack array is rejected wherever it could outlive the function, and E140 stays for exactly those cases.
+
+```turf
+struct Line {
+    text: Slice<byte>;
+}
+
+fn first_line(buf: Slice<byte>): Slice<byte> {
+    return buf[0..find_newline(buf)];
+}
+```
+
+## Patterns
+
+This is [TDP-2-012](/tdp/2-012/).
+
+- **`compare` as an expression.** A `compare` can give a value, so it no longer needs a variable assigned in every arm. Every arm gives the same type, and the arms must cover every case. A missing case is an error that names it.
+- **Range patterns.** One arm matches a range of integers or characters, closed or open-ended, instead of listing each value.
+- **Nested or-patterns.** An alternative can sit inside a larger pattern, as in `Point(0 | 1, y)`. Every alternative binds the same names with the same types.
+- **Enums that carry data.** A variant such as `Circle(radius: double)` holds its own fields, and they can be read only in an arm that matched that variant. An enum without payloads is laid out as it is today.
+
+```turf
+immut label = compare score {
+    0 => "none",
+    1..10 => "few",
+    10.. => "many",
+};
+
+enum Shape {
+    Circle(radius: double),
+    Rectangle(width: double, height: double),
+    Empty,
+}
+```
+
+## Errors
+
+This is [TDP-2-013](/tdp/2-013/), its error-trace and error-set half.
+
+- **Error return traces.** An error that ends the program prints each `try` it came back through, with the file and line. A handled error drops its trace. A successful return costs nothing, and a long trace keeps its newest calls and says how many it dropped.
+- **Closed error sets.** A function can name the errors it may return. The compiler checks every `try` and `return error` in its body against the list, a caller can match every one of them, and turning one set into another is written out, never inferred. The list is optional, and `!T` without one keeps its meaning.
+- Exit statuses and the first line of an error are unchanged.
+
+```text
+error: file not found: config.toml
+  returned from read_config   at config.tr:12
+  returned from load_settings at settings.tr:30
+  returned from main          at main.tr:8
+```
+
+```turf
+fn read_config(path: string): !Config error { NotFound, BadFormat } { ... }
+```
+
+Panic backtraces, the rest of TDP-2-013, follow in 2.6.0.
+
+## Modules
+
+This is [TDP-2-014](/tdp/2-014/).
+
+- **Circular imports.** Two or more modules can import each other, so a tree and its nodes, or a parser and the code it calls back into, can live in their own files. Today that is E019. Names resolve as they do now, and each module is checked once.
+- **What still has no answer is still an error.** Constants that each need the other, or a type that contains itself by value, are errors that print the whole chain of modules.
+- `turf-lsp` follows go-to-definition across a cycle.
+
+```turf
+// tree.tr
+import node;
+pub struct Tree { root: &?node::Node }
+
+// node.tr
+import tree;
+pub struct Node { owner: &?tree::Tree, value: int }
+```
+
+## For contributors
+
+- **One control-flow graph.** The graph that analysis builds is the only one, and `&&`, `||`, `try`, `matches` and `recover` get real blocks in it, so a fact proven on it is true of the emitted code.
+- **TIR.** Every function also lowers to a typed intermediate representation of basic blocks, in which each runtime check is an instruction of its own, checked by a verifier in CI. Code generation starts reading it in 2.6.0, so the emitted LLVM is unchanged in 2.5.0.
