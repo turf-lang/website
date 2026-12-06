@@ -77,18 +77,17 @@ fn main(): int {
 ```text
 collections-e008.tr (1 error)
 
-── error at line 5, col 5 [E008 · variable read before it has a value]
+● I cannot use `l` (type `list::List<int>`) before it has a value.
+  error [E008] variable read before it has a value · collections-e008.tr:5:5
 
-  I cannot use `l` (type `list::List<int>`) before it has a value.
+  4 │     mut l: List<int>;
+    │         ─ declared here
+  5 │     l.push(1);
+    │     ━ read here before it has a value
 
   Hint: Assign to `l` on every path before it is used.
 
-  4 │     mut l: List<int>;
-    │     - declared here
-  5 │     l.push(1);
-    │     ^ read here before it has a value
-
-  Run `turf --explain E008` for more details.
+  More: turf explain E008
 ```
 </Diagnostic>
 
@@ -189,23 +188,21 @@ fn main(): int {
 ```text
 collections-e060.tr (1 error)
 
-── error at line 5, col 6 [E060 · immutable assignment]
-
-  I cannot change `l`: it is immutable.
-  Note: `list::List.push` changes it through a slice of one of its arrays (line 57, col 16)
-
-  Hint: Declare it `mut` instead of `immut` to change it later.
+● I cannot change `l`: it is immutable.
+  error [E060] immutable assignment · collections-e060.tr:5:7
 
   4 │     immut l: List<int> = List::default();
-    │     - declared immutable here
+    │           ─ declared immutable here
   5 │     l.push(1);
-    │      ^ this is immutable
+    │       ━━━━ this is immutable
 
+  Note: `list::List.push` changes it through a slice of one of its arrays · collections-e060.tr:57:16
+  Hint: Declare it `mut` instead of `immut` to change it later.
   Fix: replace 'immut' with 'mut'
   4 │     mut l: List<int> = List::default();
-    │     ~~~
+    │     ━━━
 
-  Run `turf --explain E060` for more details.
+  More: turf explain E060
 ```
 </Diagnostic>
 
@@ -360,16 +357,15 @@ fn main(): int {
 ```text
 collections-e098.tr (1 error)
 
-── error at line 8, col 12 [E098 · write to a temporary]
-
-  I cannot assign to part of what an `operator[]` read returned: it is a copy, so the write would be lost.
-
-  Hint: Read the element into a variable, change that, and store it back: `mut e: T = x[i]; e.field = v; x[i] = e;`. `x[i]` returns the element by value, so a write would change only a copy. Writing through a pointer or reference element, or into a nested list (`grid[i][j] = v`), is fine.
+● I cannot assign to part of what an `operator[]` read returned: it is a copy, so the write would be lost.
+  error [E098] write to a temporary · collections-e098.tr:8:12
 
   8 │     l[0].n = 5;
-    │            ^ this is a temporary value
+    │            ━ this is a temporary value
 
-  Run `turf --explain E098` for more details.
+  Hint: Read the element into a variable, change that, and store it back: `mut e: Counter = x[i]; e.field = v; x[i] = e;`. `x[i]` returns the element by value, so a write would change only a copy. Writing through a pointer or reference element, or into a nested list (`grid[i][j] = v`), is fine.
+
+  More: turf explain E098
 ```
 </Diagnostic>
 
@@ -387,16 +383,15 @@ fn main(): int {
 ```text
 collections-e126.tr (1 error)
 
-── error at line 6, col 12 [E126 · operation not supported here]
+● I cannot use `+=` through `operator[]`.
+  error [E126] operation not supported here · collections-e126.tr:6:12
 
-  I cannot use `+=` through `operator[]`.
+  6 │     m["a"] += 1;
+    │            ━━ this is not supported here
 
   Hint: Write it out: `x[i] = x[i] + y;`.
 
-  6 │     m["a"] += 1;
-    │            ^~ this is not supported here
-
-  Run `turf --explain E126` for more details.
+  More: turf explain E126
 ```
 </Diagnostic>
 
@@ -431,16 +426,15 @@ fn main(): int {
 ```text
 collections-e005.tr (1 error)
 
-── error at line 6, col 5 [E005 · for loop over a non-array]
+● I cannot use for-each on the type `list::List<int>`, which is not an array or a string.
+  error [E005] for loop over a non-array · collections-e005.tr:6:14
 
-  I cannot use for-each on the type `list::List<int>`, which is not an array or a string.
+  6 │     for x in l {
+    │              ━ this is not an array
 
   Hint: Loop over an array (`T[N]` or a `T[]` parameter) or a string, walk a `List` by index (`for i in 0..l.length()`), or loop over a `Map` through `keys()`.
 
-  6 │     for x in l {
-    │     ^~~ this is not an array
-
-  Run `turf --explain E005` for more details.
+  More: turf explain E005
 ```
 </Diagnostic>
 

@@ -3,8 +3,9 @@ major: 2
 number: 28
 title: Diagnostics that explain
 description: "Every diagnostic points at the code that is wrong, labels where an expectation came from, guesses common intents, reports every independent error in one run, and follows one written wording guide, checked by snapshot tests."
-status: draft
+status: implemented
 date: 2026-10-25
+updated: 2026-12-06
 authors:
   - Turf Team
 discussion: https://github.com/turf-lang/turf-lang/discussions/386

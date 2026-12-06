@@ -2,17 +2,17 @@
 major: 2
 number: 7
 title: Analysis warnings for unsafe code, loops, recursion and leaks
-description: Add a family of warnings that find mistakes in unsafe code, infinite loops, infinite recursion, manual-heap leaks, precision loss, dead code and raw-receiver calls, without rejecting any program that compiles today.
+description: Add a family of warnings that find mistakes in unsafe code, infinite loops, infinite recursion, manual-heap leaks, precision loss and dead code, without rejecting any program that compiles today.
 status: implemented
 date: 2026-10-15
-updated: 2026-10-16
+updated: 2026-11-25
 authors:
   - Turf Team
 ---
 
 ## Summary
 
-The compiler already finds some mistakes by analysing a function: it knows when a loop cannot end, when every path recurses, and when a pointer may be null. This proposal extends that analysis in 2.3 with new checks for `unsafe` code, loops, recursion, nullability, manual-heap leaks, `int`-to-`double` precision loss, dead code and method calls through a raw receiver. Every one lands as a **warning**. None rejects a program that compiled before. Each carries a stable code and a hint, and each has a measured false-positive record before it ships. Promotion to an error is a separate, later decision in 3.0.
+The compiler already finds some mistakes by analysing a function: it knows when a loop cannot end, when every path recurses, and when a pointer may be null. This proposal extends that analysis in 2.3 with new checks for `unsafe` code, loops, recursion, nullability, manual-heap leaks, `int`-to-`double` precision loss and dead code. Every one lands as a **warning**. None rejects a program that compiled before. Each carries a stable code and a hint, and each has a measured false-positive record before it ships. Promotion to an error is a separate, later decision in 3.0.
 
 ## Motivation
 
@@ -22,7 +22,8 @@ Turf aims to be safe by default and to say so loudly when it is not. The checks 
 - **Infinite loops are found only structurally.** The compiler sees a loop with no `break` and no way out. It misses a loop whose condition variables are never written in the body.
 - **Infinite recursion is a hard error, but only for the simplest case.** Self-recursion on every path is rejected. Two functions that call each other forever are not noticed.
 - **Leaks on the manual heap are silent.** Memory from `mem::alloc` that is never freed is invisible.
-- **A method call through a raw pointer needs no `unsafe`.** This is a known gap in the pointer rules: `a.next.get()` with `next: Node*` compiles with no mark of the danger.
+
+A method call through a raw-pointer receiver, such as `a.next.get()` with `next: Node*`, already needs `unsafe { }`: it dereferences the pointer, and outside an `unsafe` block it is error E130 in every 2.x release.
 
 More checks are valuable. But a compiler that starts rejecting programs it accepted last month breaks trust, so the rule for how checks arrive matters as much as the checks.
 
@@ -47,7 +48,6 @@ Every new check follows the warn-to-deny ladder from the versioning contract:
 | **Manual-heap leaks.** Memory from `mem::alloc` that is never freed, on the manual heap only. | Garbage-collected memory is not reported. |
 | **Precision loss.** An opt-in warning when an `int` is converted to `double` and may lose digits. | Never an error. Off by default. |
 | **Dead code.** An unused private function, an unused import, an unused `pub` item in a binary's root. | Needs the module graph. Can be allowed. |
-| **Raw-receiver calls.** A method call through a raw-pointer receiver, which needs no `unsafe` today. | A warning in 2.3 and an error in 3.0. |
 
 One more recursion check, "no argument shrinks", is a heuristic. It arrives in 2.6 inside an opt-in `pedantic` group and is never promoted.
 
@@ -68,7 +68,7 @@ Each warning prints like any diagnostic: a code, a location, a hint and, once [T
 - **I. Safe by default, unsafe by declaration.** This proposal strengthens it. It finds mistakes in code that is declared unsafe and in code that should have been, and it asks for no weakening of a check.
 - **II. Native performance, with costs you can read.** Not affected for compiled programs. The analysis runs at compile time, and its cost is bounded by running only on function bodies.
 - **III. The compiler is the authority.** Each check is a deterministic analysis in the compiler with a stable code. No tool decides what is a leak.
-- **IV. Nothing crosses a boundary implicitly.** The unsafe and raw-receiver checks make a boundary visible where it was silent. The raw-receiver call is the clearest case.
+- **IV. Nothing crosses a boundary implicitly.** The unsafe checks make a boundary visible where it was silent.
 - **V. A few general mechanisms, not many special cases.** All checks use the existing flow passes and the one warning mechanism. None matches a name.
 - **VI. It works when you install it.** No setup is needed. A warning appears by default and can be silenced.
 - **VII. Stability is a promise.** No program that compiled stops compiling. A new warning is output text and a code, and the lint-set pin protects a project that denies warnings.

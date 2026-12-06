@@ -164,20 +164,18 @@ fn main(): int {
 ```text
 oops.tr (1 error)
 
-── error at line 3, col 27 [E040 · unknown name]
-
-  I cannot find anything named `nmae`.
-
-  Hint: Use a name from this file: `name`
+● I cannot find anything named `nmae`.
+  error [E040] unknown name · oops.tr:3:27
 
   3 │     printline("Hello, " + nmae + "!");
-    │                           ^~~~ nothing of this name is in scope
+    │                           ━━━━ nothing of this name is in scope
 
+  Hint: Write `name` instead.
   Fix: replace 'nmae' with 'name'
   3 │     printline("Hello, " + name + "!");
-    │                           ~~~~
+    │                           ━━━━
 
-  Run `turf --explain E040` for more details.
+  More: turf explain E040
 ```
 </Diagnostic>
 
@@ -187,20 +185,20 @@ That's a lot of text, but every part has a job. From top to bottom:
   <Step title="Which file, and how many problems">
     `oops.tr (1 error)`: the file and the number of errors in it.
   </Step>
-  <Step title="Where, and what kind">
-    `line 3, col 27` is the spot: line 3, 27 characters along. `E040` is the error's **code**, and `unknown name` is its name, a short phrase for the kind of error.
-  </Step>
   <Step title="The message">
-    What's wrong, in plain words: there is nothing called `nmae`.
+    The first line says what is wrong, in plain words: there is nothing called `nmae`.
+  </Step>
+  <Step title="The code and the place">
+    `E040` is the error's **code**, and `unknown name` is its name, a short phrase for the kind of error. `oops.tr:3:27` is the spot: file `oops.tr`, line 3, 27 characters along. Most editors and terminals open it when you click it.
+  </Step>
+  <Step title="The picture">
+    Your line of code, with `━━━━` underlining the exact problem and a short label that says what is wrong with it.
   </Step>
   <Step title="The hint">
     A suggestion for fixing it. Here the compiler noticed that `name` looks very similar, so you probably meant that.
   </Step>
-  <Step title="The picture">
-    Your line of code, with `^~~~` underlining the exact problem and a short label that says what is wrong with it.
-  </Step>
   <Step title="The fix">
-    `Fix:` shows the corrected line, with `~~~~` under the part that changed. The compiler prints it only when it knows the one edit that removes this error. It has already made the edit in its own copy of your program and checked that the error is gone and no new one appears, so you can make the same edit. Not every error has a `Fix:`.
+    `Fix:` shows the corrected line, with `━━━━` under the part that changed. The compiler prints it only when it knows the one edit that removes this error. It has already made the edit in its own copy of your program and checked that the error is gone and no new one appears, so you can make the same edit. Not every error has a `Fix:`.
   </Step>
   <Step title="Where to learn more">
     A command that explains this kind of error in detail.
@@ -244,23 +242,22 @@ fn main(): int {
 ```text
 semi.tr (1 error)
 
-── error at line 3, col 5 [E102 · missing semicolon]
+● I expected a `;` after this statement.
+  error [E102] missing semicolon · semi.tr:2:31
 
-  I expected a `;` after this statement.
+  2 │     printline("Hello, world!")
+    │                               ━ a `;` is missing here
+
   Hint: End the statement with `;` right after its last token, as in `x = x + 1;` or `return 0;`.
-
-  3 │     return 0;
-    │     ^~~~~~ a `;` is missing here
-
   Fix: insert ';' at the end of line 2
   2 │     printline("Hello, world!");
-    │                               ~
+    │                               ━
 
-  Run `turf --explain E102` for more details.
+  More: turf explain E102
 ```
 </Diagnostic>
 
-Notice that the error points at **line 3**, not line 2. That's because the compiler only knows the `;` is missing when it reaches `return` and finds something it didn't expect. When an error points at the start of a line, look at the end of the line before it too. The `Fix:` knows this: it puts the `;` at the end of line 2.
+Notice that the error points at the end of **line 2**, just after the statement that needs the `;`. The compiler only knows the `;` is missing when it reaches `return` and finds something it did not expect, and it reports the spot where the `;` belongs. The `Fix:` puts the `;` there.
 
 <Callout tone="try" title="Break it on purpose">
 

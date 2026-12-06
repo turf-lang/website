@@ -3,8 +3,9 @@ major: 2
 number: 2
 title: Checked arithmetic and auto-vectorization
 description: Keep integer overflow trapping by default, remove more of the checks by proof, and give hot loops an explicit way to ask for wrapping.
-status: accepted
+status: implemented
 date: 2026-10-15
+updated: 2026-11-25
 authors:
   - Turf Team
 discussion: https://github.com/turf-lang/turf-lang/issues/257

@@ -90,23 +90,20 @@ fn main(): int {
 ```text
 apples.tr (1 error)
 
-── error at line 3, col 12 [E060 · immutable assignment]
-
-  I cannot change `apples`: it is immutable.
-
-  Hint: Declare it `mut` instead of `immut` to change it later.
+● I cannot change `apples`: it is immutable.
+  error [E060] immutable assignment · apples.tr:3:5
 
   2 │     immut apples = 3;
-    │     - declared immutable here
+    │           ────── declared immutable here
   3 │     apples = 4;
-    │            ^ this is immutable
+    │     ━━━━━━ this is immutable
 
+  Hint: Declare it `mut` instead of `immut` to change it later.
   Fix: replace 'immut' with 'mut'
   2 │     mut apples = 3;
-    │     ~~~
-  Check before applying: it adds warning E163.
+    │     ━━━
 
-  Run `turf --explain E060` for more details.
+  More: turf explain E060
 ```
 </Diagnostic>
 
@@ -201,18 +198,17 @@ fn main(): int {
 ```text
 mismatch.tr (1 error)
 
-── error at line 3, col 9 [E066 · type mismatch]
-
-  I cannot assign a `double` to `x`, which is an `int`.
-
-  Hint: Make both sides the same type: convert one with `to` (`x to int`), or change a declaration so the types agree.
+● I cannot assign a `double` to `x`, which is an `int`.
+  error [E066] type mismatch · mismatch.tr:3:9
 
   2 │     mut x = 5;
-    │     - 'x' was inferred as 'int' here
+    │         ─ 'x' was inferred as 'int' here
   3 │     x = 5.5;
-    │         ^~~ this is a `double`
+    │         ━━━ this is a `double`
 
-  Run `turf --explain E066` for more details.
+  Hint: `x` is an `int`: assign it an `int` value, such as `0`, or convert this one with `to int`.
+
+  More: turf explain E066
 ```
 </Diagnostic>
 
@@ -325,16 +321,15 @@ fn main(): int {
 ```text
 age.tr (1 error)
 
-── error at line 3, col 23 [E057 · operator applied to the wrong kind of value]
+● I cannot use `+` on a `string` and an `int`.
+  error [E057] operator applied to the wrong kind of value · age.tr:3:23
 
-  I cannot use `+` on a `string` and an `int`.
+  3 │     printline("I am " + age + " years old");
+    │                       ━ this operator does not apply to these operands
 
   Hint: Convert the operand that is not a `string` first, e.g. `n to string`: `+` on strings comes from the `strings` module, which works on two `string`s.
 
-  3 │     printline("I am " + age + " years old");
-    │                       ^ this operator does not apply to these operands
-
-  Run `turf --explain E057` for more details.
+  More: turf explain E057
 ```
 </Diagnostic>
 
@@ -729,16 +724,15 @@ fn main(): int {
 ```text
 nope.tr (1 error)
 
-── error at line 3, col 19 [E001 · array bounds]
+● I cannot use `pets[3]`, because `pets` has only 3 elements.
+  error [E001] array bounds · nope.tr:3:20
 
-  I cannot use `pets[3]`, because `pets` has only 3 elements.
+  3 │     printline(pets[3]);
+    │                    ━ this index is outside the array
 
   Hint: Use an index from 0 to 2, or `-1` to `-3` to count from the end.
 
-  3 │     printline(pets[3]);
-    │                   ^ this index is outside the array
-
-  Run `turf --explain E001` for more details.
+  More: turf explain E001
 ```
 </Diagnostic>
 

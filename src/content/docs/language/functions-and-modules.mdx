@@ -66,7 +66,10 @@ hello, turf
 ```
 </Program>
 
-The shape is `fn name(param: Type, ...): ReturnType { body }`.
+The shape is `fn name(param: Type, ...): ReturnType { body }`. `function` may
+be written for `fn` where a declaration starts (`function add(a: int, b: int):
+int`); everywhere else `function` is an ordinary name, so a variable, field or
+parameter may be called `function`.
 
 - The return type is always written. A function that returns nothing says
   `void`; leaving the `: type` out is [`E106`](/docs/errors/e106/) ("I expected a `:` followed by a
@@ -228,9 +231,11 @@ fn main(): int {
 
 - An **instance method** gets `self` implicitly and is called with `.` on a
   value: `c.bump(2)`. Inside it, `self.field` reads and writes the receiver.
-- A **static method** is written `static fn T.name(...)`, with `static` before
-  `fn`, has no `self`, and is called as `Counter::zero()`. Calling it
-  through a value is [`E052`](/docs/errors/e052/).
+- A **static method** puts `static` in front of `fn` (`static fn
+  Counter.zero(): Counter`, `pub static fn` when public), has no `self`, and
+  is called as `Counter::zero()`. Calling it through a value is [`E052`](/docs/errors/e052/).
+  `static` after the parameter list declares the same method and is [`E175`](/docs/errors/e175/)
+  (allow by default), whose `Fix:` moves the word.
 - `new` and `default` are the construction names. `Counter::default()`
   zero-fills; `Counter::new(args)` runs the method named `new` (without a
   `fn T.new`, `T::new(...)` is [`E050`](/docs/errors/e050/)). `new` is never `static`, and `default`
@@ -430,16 +435,15 @@ What can be used as a value:
   ```text
   functions_and_modules_e125.tr (1 error)
 
-  ── error at line 5, col 32 [E125 · ambiguous call]
+  ● I cannot use `combine` as a function value, because it is overloaded and has no single signature.
+    error [E125] ambiguous call · functions_and_modules_e125.tr:5:32
 
-    I cannot use `combine` as a function value, because it is overloaded and has no single signature.
+    5 │     mut f: fn(int, int): int = combine;
+      │                                ━━━━━━━ more than one overload fits this call
 
     Hint: Write a function with its own name that calls the overload you want, and use that as the value.
 
-    5 │     mut f: fn(int, int): int = combine;
-      │                                ^~~~~~~ more than one overload fits this call
-
-    Run `turf --explain E125` for more details.
+    More: turf explain E125
   ```
   </Diagnostic>
 
@@ -487,16 +491,15 @@ What can be used as a value:
   ```text
   functions_and_modules_e137.tr (1 error)
 
-  ── error at line 5, col 13 [E137 · not a value]
+  ● I cannot use `MathUtil::square` as a value, because a static method can only be called.
+    error [E137] not a value · functions_and_modules_e137.tr:5:13
 
-    I cannot use `MathUtil::square` as a value, because a static method can only be called.
+    5 │     mut g = MathUtil::square;
+      │             ━━━━━━━━ this is not a value
 
     Hint: Wrap the call in a plain function and use that function's name as the value.
 
-    5 │     mut g = MathUtil::square;
-      │             ^~~~~~~~ this is not a value
-
-    Run `turf --explain E137` for more details.
+    More: turf explain E137
   ```
   </Diagnostic>
 
@@ -514,6 +517,129 @@ What can be used as a value:
   4
   ```
   </Program>
+
+### Lambdas
+
+`fn(params): R { body }` written where a value goes is a **lambda**: a
+function with no name. Its parameters and return type are written as in a
+declaration, and its body is a block with `return` statements, as any
+function's is. Its value is a function value like a named function's: store
+it, pass it, return it, or call it where it is written.
+
+<Program file="functions_and_modules_lambdas.tr">
+```turf
+fn apply(f: fn(int): int, x: int): int { return f(x); }
+
+fn adder(): fn(int): int {
+    return fn(x: int): int { return x + 100; };
+}
+
+fn main(): int {
+    immut twice = fn(x: int): int { return x * 2; };
+    printline(twice(4));                                     // 8
+    printline(apply(fn(x: int): int { return x - 1; }, 4)); // 3
+    printline(adder()(1));                                   // 101
+
+    mut ops: (fn(int): int)[2] = [twice, fn(x: int): int { return x * x; }];
+    printline(ops[1](5));                                    // 25
+    return 0;
+}
+```
+```text
+8
+3
+101
+25
+```
+</Program>
+
+- **A lambda captures what it uses.** A local or parameter of the function
+  around it, `self` included, that the lambda's body names is captured: the
+  lambda keeps its own copy, taken when the lambda's expression is evaluated.
+  The lambda can be returned, stored and called after that function has
+  returned:
+
+  <Program file="functions_and_modules_lambdas_2.tr">
+  ```turf
+  fn make_adder(n: int): fn(int): int {
+      return fn(x: int): int { return x + n; };
+  }
+
+  fn main(): int {
+      immut add5 = make_adder(5);
+      mut k = 3;
+      immut times = fn(x: int): int { return x * k; };
+      k = 100;
+      printline(add5(1));   // 6
+      printline(times(2));  // 6: `times` copied `k` when it was made
+      return 0;
+  }
+  ```
+  ```text
+  6
+  6
+  ```
+  </Program>
+
+  A value is copied as an assignment copies it: a number, a struct or a
+  fixed array is the lambda's own, and a reference, a collection or a string
+  still names the same object. A lambda inside another lambda can capture the
+  outer lambda's locals and what it captured.
+- **A captured name cannot be assigned.** `count = count + 1` in the lambda
+  is [`E198`](/docs/errors/e198/), and so is a write into a captured struct or array: it would
+  change only the lambda's copy. Write through a captured reference or
+  collection instead, which is the same object outside the lambda:
+
+  <Program file="functions_and_modules_lambdas_3.tr">
+  ```turf
+  import list::List;
+
+  struct Counter { n: int }
+
+  fn main(): int {
+      mut count: &Counter = heap(Counter::default());
+      mut seen: List<int> = List::default();
+      immut bump = fn(x: int): void {
+          count.n = count.n + 1;
+          seen.push(x);
+      };
+      bump(4);
+      bump(5);
+      printline(count.n);       // 2
+      printline(seen.length()); // 2
+      return 0;
+  }
+  ```
+  ```text
+  2
+  2
+  ```
+  </Program>
+
+  A write through an `immut` local's reference is refused as it is outside
+  the lambda ([`E060`](/docs/errors/e060/)).
+- **No reference to local storage.** Capturing `&local` (or a value holding
+  one) is [`E199`](/docs/errors/e199/), as is capturing a `T[]` parameter: either could outlive the
+  storage it points into. Use `heap(...)` and capture that reference.
+- **No type parameters of its own.** `fn<T>(...)` is [`E108`](/docs/errors/e108/); write a named
+  generic function and use its name. A lambda written inside a generic
+  function can use that function's type parameters, and each instantiation of
+  the function gets its own copy of the lambda.
+- **No name.** A lambda cannot call itself; write a named function for
+  recursion. A diagnostic about a lambda calls it "the lambda at line LINE",
+  the line its `fn` is on ("I found a path through the lambda at line 7 that
+  ends without returning a result").
+- **Equality.** Two function values are equal when they run the same code
+  with the same captured values: a named function equals itself, and each
+  evaluation of a lambda that captures makes a new set, so two such closures
+  are equal only when one is a copy of the other. A function value can be a
+  `Set` element or a `Map` key. Its type is its function type, `fn(int): int`,
+  whether it captures or not.
+- **C gets one pointer.** A named function or a lambda that captures nothing
+  can be passed to an `extern fn` that takes a function type (see
+  [Callbacks](/docs/language/ffi-and-unsafe/#8-callbacks)). A lambda that captures, written
+  in that call, is [`E200`](/docs/errors/e200/); one passed through a variable or parameter stops
+  the program with a panic when the call runs.
 
 ## 3. UFCS: calling a function as a method
 
@@ -626,19 +752,18 @@ fn main(): int {
 ```text
 functions_and_modules_e056.tr (1 error)
 
-── error at line 5, col 16 [E056 · wrong argument type]
+● No visible `describe` takes a `char` as its receiver: a call with `.` matches the receiver's type exactly and never converts it.
+  error [E056] wrong argument type · functions_and_modules_e056.tr:5:17
 
-  No visible `describe` takes a `char` as its receiver: a call with `.` matches the receiver's type exactly and never converts it.
+  1 │ fn describe(x: int): string { return "int"; }
+    │    ──────── candidate: describe(x: int): string
+    ┊
+  5 │     printline(c.describe());
+    │                 ━━━━━━━━ this argument has the wrong type
 
   Hint: Convert the receiver with `to` before the call, or change the type of the first parameter of `describe`.
 
-  1 │ fn describe(x: int): string { return "int"; }
-    │    - candidate: describe(int x) -> string
-    ┊
-  5 │     printline(c.describe());
-    │                ^ this argument has the wrong type
-
-  Run `turf --explain E056` for more details.
+  More: turf explain E056
 ```
 </Diagnostic>
 
@@ -735,16 +860,15 @@ failed at functions_and_modules_caller_location.tr:11
   ```text
   functions_and_modules_e084.tr (1 error)
 
-  ── error at line 2, col 12 [E084 · caller location outside a marked function]
+  ● I cannot use `caller_location` outside a function declared `@caller_location`.
+    error [E084] caller location outside a marked function · functions_and_modules_e084.tr:2:12
 
-    I cannot use `caller_location` outside a function declared `@caller_location`.
+    2 │     return caller_location;
+      │            ━━━━━━━━━━━━━━━ this function is not marked to receive a caller location
 
     Hint: Add `@caller_location` immediately before this function's `fn` keyword, or remove this use.
 
-    2 │     return caller_location;
-      │            ^~~~~~~~~~~~~~~ this function is not marked to receive a caller location
-
-    Run `turf --explain E084` for more details.
+    More: turf explain E084
   ```
   </Diagnostic>
 
@@ -1090,22 +1214,21 @@ fn main(): int {
 ```text
 functions_and_modules_e146.tr (1 error)
 
-── error at line 1, col 1 [E146 · invalid annotation]
-
-  `compile_eror` is not an outcome of `@test`. The outcomes are compile_error, warning, no_warnings, panic, exit and error, e.g. `@test(panic, "Division by zero")`.
-
-  Hint: Put `@test`, or `@test(<outcome>, <options>)`, on a function that takes nothing and returns `void` or `!void`. The outcomes are compile_error, warning, no_warnings, panic, exit and error; the options are `skip:`, `timeout:`, `levels:`, `stdout:`, `tag:` and `serial`, and `fix:` after a compile_error outcome.
+● I do not know the `@test` outcome `compile_eror`.
+  error [E146] invalid annotation · functions_and_modules_e146.tr:1:7
 
   1 │ @test(compile_eror, E041, "x")
-    │ ^ this annotation is not valid
+    │       ━━━━━━━━━━━━ this annotation is not valid
 
-  Run `turf --explain E146` for more details.
+  Hint: Use one of the outcomes: `compile_error`, `warning`, `no_warnings`, `panic`, `exit` and `error`, e.g. `@test(panic, "Division by zero")`.
+
+  More: turf explain E146
 ```
 </Diagnostic>
 
-The message names the rule: `` `x` is not an outcome of `@test` ``, `` `compile_error` is an outcome, and an outcome is the first argument ``, `` [`E999`](/docs/errors/e999/) is not a code the compiler has ``, `` [`E172`](/docs/errors/e172/) is a warning's code, not an error's `` (and the reverse),
-`` A test takes no parameters ``, `` A test returns `void` or `!void`, not `int` ``,
-`` I cannot use a method as a test, because `@test` marks a top-level function ``, `` I cannot use `main` as a test, because it is the program's entry point ``, `` `@test` has no option `retries:` ``, `` `@test` has `skip:` twice ``, `` `timeout:` takes a whole number of milliseconds greater than 0 ``, `` `256` is not an exit status ``, `` A function has one `@test` ``, `` A test with an `error` outcome returns `!void` ``, `` The error type `T` has no variant `V` `` and
+The message names the rule and the hint shows the form to write: `` I do not know the `@test` outcome `x` ``, `` I found the outcome `compile_error` after the first argument, and an outcome comes first ``, `` I do not know the code [`E999`](/docs/errors/e999/) ``, `` I expected an error's code after `compile_error`, and [`E172`](/docs/errors/e172/) is a warning's `` (and the reverse),
+`` I cannot call a test that takes parameters ``, `` I cannot run a test that returns `int` ``,
+`` I cannot use a method as a test, because `@test` marks a top-level function ``, `` I cannot use `main` as a test, because it is the program's entry point ``, `` I do not know the `@test` option `retries:` ``, `` I found `skip:` twice in this `@test` ``, `` I expected a whole number of milliseconds greater than 0 after `timeout:` ``, `` I cannot use `256` as an exit status ``, `` I found more than one `@test` on this function ``, `` I expected a test with an `error` outcome to return `!void` ``, `` The error type `T` has no variant `V` `` and
 `` I cannot use `T` in `@test`, because it is not an error type ``. A `@test` function nested inside another function is
 [`E038`](/docs/errors/e038/); a call to a test is [`E173`](/docs/errors/e173/).
 
@@ -1234,27 +1357,24 @@ fn main(): int {
 ```text
 functions_and_modules_e048.tr (1 error)
 
-── error at line 2, col 7 [E048 · `.` used on a type or module]
-
-  I cannot use `.` on `io`, which is a module, not an instance.
-
-  Hint: Write `io::printline(...)` instead: `.` is for instance members only.
+● I cannot use `.` on `io`, which is a module, not an instance.
+  error [E048] `.` used on a type or module · functions_and_modules_e048.tr:2:5
 
   2 │     io.printline("x");
-    │       ^ this is a type or a module, so it takes `::`
+    │     ━━ this is a type or a module, so it takes `::`
 
+  Hint: Write `io::printline(...)` instead: `.` is for instance members only.
   Fix: replace 'io.printline' with 'io::printline'
   2 │     io::printline("x");
-    │     ~~~~~~~~~~~~~
+    │     ━━━━━━━━━━━━━
 
-  Run `turf --explain E048` for more details.
+  More: turf explain E048
 ```
 </Diagnostic>
 
 ### Constants: `pub immut`
 
-A top-level `immut` is a module constant, private to its module like any other
-declaration. A module shares a constant with `pub immut`:
+A module shares a constant with `pub immut`:
 
 <Program file="functions_and_modules_constants_pub_immut.tr">
 ```turf
@@ -1271,9 +1391,12 @@ fn main(): int {
 ```
 </Program>
 
-Other modules reach a `pub` constant as `m::LIMIT` or by name after an import;
-one that is not `pub` is [`E088`](/docs/errors/e088/) from another module. A
-constant is `immut` only (a top-level `mut` is [`E087`](/docs/errors/e087/)), appears only at the top level, and
+A `pub immut` constant is public: other modules reach it as `m::LIMIT` or by
+name after an import. A top-level `immut` without `pub` is private to its
+module, and another module that uses it gets [`E088`](/docs/errors/e088/). `export immut` means the
+same as `pub immut` and is [`E176`](/docs/errors/e176/) (allow by default), whose `Fix:` writes `pub`;
+`pub export` is [`E087`](/docs/errors/e087/). A constant is `immut` only (`export mut` is [`E021`](/docs/errors/e021/), a
+top-level `mut` is [`E087`](/docs/errors/e087/)), appears only at the top level, and
 its value must be a literal the compiler can fold: every use is replaced by the
 value, and there is no storage behind it. A number may start with one `-`
 (`pub immut FLOOR: int = -40;`), and an integer literal is accepted for a
@@ -1458,7 +1581,7 @@ Rules:
   the states of a `pub machine` are public; there is no per-variant `pub`.
 - **Operators follow their operand types.** An `operator` is usable wherever
   its operand types are, so `pub operator` is [`E087`](/docs/errors/e087/): make the type `pub`.
-- **A constant is private unless it is `pub immut`.**
+- **`pub immut` is its own `pub`.**
 - `T::default()` is allowed from any module for any visible type: it only
   zero-fills.
 - A module's own code always sees its own private names, and a program's main
@@ -1609,6 +1732,10 @@ arguments is an error.
 | Wrong number of arguments | [`E044`](/docs/errors/e044/) | `f` takes N arguments, and this call passes M |
 | No overload accepts the argument types | [`E056`](/docs/errors/e056/) | No overload of `f` takes the argument types (...) |
 | Unknown function | [`E041`](/docs/errors/e041/) | I cannot find a function named `f` |
+| Assigning to a variable a lambda captured | [`E198`](/docs/errors/e198/) | I cannot change `k` in this lambda, because the lambda has its own copy of it, made when the lambda was created |
+| A lambda captures `&local` or a `T[]` | [`E199`](/docs/errors/e199/) | I cannot let this lambda capture `r`, because it refers to this function's own local storage, and the lambda can outlive this function |
+| A capturing lambda passed to an `extern fn` | [`E200`](/docs/errors/e200/) | I cannot pass this lambda to the C function `qsort`, because it captures `sign`, and C calls a function pointer with no place for captured values |
+| `fn<T>(...)`, a generic lambda | [`E108`](/docs/errors/e108/) | I cannot give a lambda type parameters, so `fn<T>(...)` needs a name |
 | Overloaded name used as a value | [`E125`](/docs/errors/e125/) | I cannot use `f` as a function value, because it is overloaded and has no single signature |
 | `m::f` or `T::method` used as a value | [`E137`](/docs/errors/e137/) | I cannot use `io::printline` as a value, because a qualified function name can only be called |
 | Two UFCS candidates match equally | [`E125`](/docs/errors/e125/) | More than one visible function `f` takes this receiver, so I cannot choose one |

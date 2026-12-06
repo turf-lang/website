@@ -93,7 +93,7 @@ order: 4
 
 ## How to use this page
 
-A compiler error looks like this. The code (**E060**) is in square brackets on the first line:
+A compiler error looks like this. The message comes first, in plain words. The line under it gives the code (**E060**) in square brackets, a short name, and the place as \`file:line:col\`:
 
 <Diagnostic file="apples.tr">
 \`\`\`turf
@@ -106,17 +106,20 @@ fn main(): int {
 \`\`\`text
 apples.tr (1 error)
 
-── error at line 3, col 12 [E060 · declaration]
+● I cannot change \`apples\`: it is immutable.
+  error [E060] immutable assignment · apples.tr:3:5
 
-  Oops! You can't change the value of 'apples' because it's immutable.
-  Note: declared immutable here (line 2, col 5)
-
-  Hint: If you need to change its value later, declare it with 'mutable' instead of 'immutable'.
-
+  2 │     immut apples = 3;
+    │           ────── declared immutable here
   3 │     apples = 4;
-    │            ^ Here!
+    │     ━━━━━━ this is immutable
 
-  Run \`turf --explain E060\` for more details.
+  Hint: Declare it \`mut\` instead of \`immut\` to change it later.
+  Fix: replace 'immut' with 'mut'
+  2 │     mut apples = 3;
+    │     ━━━
+
+  More: turf explain E060
 \`\`\`
 </Diagnostic>
 

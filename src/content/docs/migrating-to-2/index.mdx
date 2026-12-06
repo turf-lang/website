@@ -137,13 +137,10 @@ fn main(): int {
 
 compile in 1.x. In 2.0 the second file is rejected:
 
-<Terminal title="Compiler output" diagnostic>
 ```text
-── error at line 5, col 5 [E088 · private symbol access]
-
-  I cannot use the type `Point`, which is private to module `util`.
+● I cannot use the type `Point`, which is private to module `util`.
+  error [E088] private symbol access · main.tr:5:5
 ```
-</Terminal>
 
 **Fix.** Mark the public interface of `util.tr` with `pub`: `pub struct Point`,
 `pub x: int` for each field a caller reads, `pub fn Point.new(...)` and so on.
@@ -246,17 +243,27 @@ fn main(): int {
 }
 ```
 ```text
-migrating_to_2_e108.tr (1 error)
+migrating_to_2_e108.tr (2 errors)
 
-── error at line 2, col 9 [E108 · expected a name]
-
-  I expected a variable name after `mutable` or `immutable`.
-  Hint: Write a name there: a letter or `_` followed by letters, digits or `_`, as in `total`.
+● I expected a variable name after `mutable` or `immutable`.
+  error [E108] expected a name · migrating_to_2_e108.tr:2:9
 
   2 │     mut guess: int = 1;
-    │         ^~~~~ a name is expected here
+    │         ━━━━━ a name is expected here
 
-  Run `turf --explain E108` for more details.
+  Hint: Write a name there: a letter or `_` followed by letters, digits or `_`, as in `total`.
+
+  More: turf explain E108
+
+● I expected an expression here but found an unexpected token.
+  error [E103] unexpected token · migrating_to_2_e108.tr:3:12
+
+  3 │     return guess;
+    │            ━━━━━ this token is unexpected
+
+  Hint: Remove the stray token, or write an expression there, such as a number, a name or a call like `f(x)`. After a complete expression, write an operator such as `+` or `==`.
+
+  More: turf explain E103
 ```
 </Diagnostic>
 
@@ -306,18 +313,17 @@ fn main(): int {
 ```text
 migrating_to_2_e008.tr (1 error)
 
-── error at line 10, col 19 [E008 · variable read before it has a value]
+● I cannot use `c` (type `Config`) before it has a value.
+  error [E008] variable read before it has a value · migrating_to_2_e008.tr:10:19
 
-  I cannot use `c` (type `Config`) before it has a value.
+   9 │     mut c: Config;
+     │         ─ declared here
+  10 │     io::printline(c.port);
+     │                   ━ read here before it has a value
 
   Hint: Assign to `c` on every path before it is used. Or give it an explicit default right away: `mut c: Config = Config::default();`.
 
-   9 │     mut c: Config;
-     │     - declared here
-  10 │     io::printline(c.port);
-     │                   ^ read here before it has a value
-
-  Run `turf --explain E008` for more details.
+  More: turf explain E008
 ```
 </Diagnostic>
 
@@ -372,16 +378,15 @@ fn main(): int {
 ```text
 migrating_to_2_e076.tr (1 error)
 
-── error at line 4, col 5 [E076 · integer literal out of range]
+● The literal 99999999999999999999 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  error [E076] integer literal out of range · migrating_to_2_e076.tr:4:22
 
-  The literal 99999999999999999999 does not fit in an `int`, which holds -9223372036854775808 .. 9223372036854775807.
+  4 │     immut big: int = 99999999999999999999;
+    │                      ━━━━━━━━━━━━━━━━━━━━ this literal does not fit its type
 
   Hint: Write a smaller number: `int` is the widest integer type.
 
-  4 │     immut big: int = 99999999999999999999;
-    │     ^~~~~ this literal does not fit its type
-
-  Run `turf --explain E076` for more details.
+  More: turf explain E076
 ```
 </Diagnostic>
 
@@ -416,18 +421,17 @@ fn main(): int {
 ```text
 migrating_to_2_e066.tr (1 error)
 
-── error at line 5, col 20 [E066 · type mismatch]
-
-  I cannot store a `char` in `c`, which is an `int`.
-
-  Hint: Declare `c` as `char`, or convert the value with `to int`.
+● I cannot store a `char` in `c`, which is an `int`.
+  error [E066] type mismatch · migrating_to_2_e066.tr:5:20
 
   5 │     immut c: int = s[1];
-    │              ---   ^~~~ this is a `char`
+    │              ───   ━━━━ this is a `char`
     │              │
     │              `c` is an `int` because of this
 
-  Run `turf --explain E066` for more details.
+  Hint: `c` is an `int`: give it an `int` value, such as `0`, or convert this one with `to int`.
+
+  More: turf explain E066
 ```
 </Diagnostic>
 
@@ -486,16 +490,15 @@ fn main(): int {
 ```text
 migrating_to_2_e086.tr (1 error)
 
-── error at line 7, col 5 [E086 · dangling reference escape]
+● I cannot let a reference into this function's own local storage be returned, because it would dangle when this function returns.
+  error [E086] dangling reference escape · migrating_to_2_e086.tr:7:12
 
-  I cannot let a reference into this function's own local storage be returned, because it would dangle when this function returns.
+  7 │     return &b;
+    │            ━━ this reference outlives what it points at
 
   Hint: Copy it onto the GC heap first with `heap(value)`, which gives a reference that outlives this function, or return or store a reference you received as a parameter instead of a local's.
 
-  7 │     return &b;
-    │     ^~~~~~ this reference outlives what it points at
-
-  Worth reading in full -- run `turf --explain E086` before you patch this one.
+  Read this one in full before you patch it: turf explain E086
 ```
 </Diagnostic>
 
@@ -553,18 +556,21 @@ fn main(): int {
 ```text
 migrating_to_2_e069.tr (1 error)
 
-── error at line 1, col 1 [E069 · struct layout cycle]
-
-  I cannot let the struct `Node` contain itself by value.
+● I cannot let the struct `Node` contain itself by value.
   cycle: Node -> Node
-  Note: field `Node::next` has type `Node` (line 3, col 5)
+  error [E069] struct layout cycle · migrating_to_2_e069.tr:1:8
+
+  1 │ struct Node {
+    │        ━━━━ this struct contains itself
+
+  Note: field `Node::next` has type `Node` · migrating_to_2_e069.tr:3:5
+
+  3 │     next: Node
+    │     ────
 
   Hint: Make one of these fields a reference or pointer (`&Node`, `&?Node`, `Node*`) instead of holding the struct by value, which would give it no finite size.
 
-  1 │ struct Node {
-    │ ^~~~~~ this struct contains itself
-
-  Worth reading in full -- run `turf --explain E069` before you patch this one.
+  Read this one in full before you patch it: turf explain E069
 ```
 </Diagnostic>
 
@@ -627,16 +633,15 @@ fn main(): int {
 ```text
 migrating_to_2_e130.tr (1 error)
 
-── error at line 3, col 1 [E130 · raw pointer outside unsafe]
+● The parameter `p` of `first` cannot have the raw pointer type `int*`.
+  error [E130] raw pointer outside unsafe · migrating_to_2_e130.tr:3:13
 
-  The parameter `p` of `first` cannot have the raw pointer type `int*`.
+  3 │ fn first(p: int*): int {
+    │             ━━━━ this needs `unsafe`
 
   Hint: Use a reference, `&T`, instead: only an `extern fn` and a file that begins with `unsafe module;` may have raw pointers in a signature, even inside `unsafe { }`.
 
-  3 │ fn first(p: int*): int {
-    │ ^~ this needs `unsafe`
-
-  Worth reading in full -- run `turf --explain E130` before you patch this one.
+  Read this one in full before you patch it: turf explain E130
 ```
 </Diagnostic>
 
@@ -695,16 +700,15 @@ fn main(): int {
 ```text
 migrating_to_2_e126.tr (1 error)
 
-── error at line 3, col 6 [E126 · operation not supported here]
+● I cannot use `++` on an `int32`: arithmetic on an `int32` gives an `int`.
+  error [E126] operation not supported here · migrating_to_2_e126.tr:3:6
 
-  I cannot use `++` on an `int32`: arithmetic on an `int32` gives an `int`.
+  3 │     n++;
+    │      ━━ this is not supported here
 
   Hint: Write it out: `n = (n + 1) to int32;`.
 
-  3 │     n++;
-    │      ^~ this is not supported here
-
-  Run `turf --explain E126` for more details.
+  More: turf explain E126
 ```
 </Diagnostic>
 
@@ -759,18 +763,17 @@ fn main(): int {
 ```text
 migrating_to_2_e093.tr (1 error)
 
-── error at line 5, col 5 [E093 · non-exhaustive compare]
-
-  This `compare` on `bool` does not cover every case, and it has no `otherwise`.
+● This `compare` on `bool` does not cover every case, and it has no `otherwise`.
   Missing values:
     false
+  error [E093] non-exhaustive compare · migrating_to_2_e093.tr:5:5
+
+  5 │     compare b {
+    │     ━━━━━━━ this `compare` does not cover every value
 
   Hint: Add `matches true:` and `matches false:` arms, or `otherwise:` for the rest. A guarded arm does not count: its guard may be false.
 
-  5 │     compare b {
-    │     ^~~~~~~ this `compare` does not cover every value
-
-  Run `turf --explain E093` for more details.
+  More: turf explain E093
 ```
 </Diagnostic>
 
@@ -844,8 +847,8 @@ tidied it. Every item here is a compile error in an unmigrated program.
 | `Map.indexOf`, `Set.indexOf` | `index_of` | **[E054](/docs/errors/e054/)** (``I cannot find a method named `indexOf` on the struct `map::Map` ``), with the new name as the hint |
 | `Map.tryGet` | `try_get` | **[E054](/docs/errors/e054/)** |
 | `import list::list_sort;` and `list_binary_search`, `list_find` | `l.sort(cmp)`, `l.binary_search(x, cmp)`, `l.find(pred)` | **[E030](/docs/errors/e030/)** (``I cannot find `list_sort` in the module `list` ``) |
-| `io::write_string(path, s): bool` | `: !void`, fails with `FileError::WriteFailed(path)` | **[E066](/docs/errors/e066/)** / **[E124](/docs/errors/e124/)** |
-| `fs::mkdir`, `fs::remove_file`, `fs::remove_dir`: `bool` | `!void`, fail with `FsError::MkdirFailed` / `RemoveFileFailed` / `RemoveDirFailed` (each carries the path) | **[E124](/docs/errors/e124/)** / **[E066](/docs/errors/e066/)** |
+| `io::write_string(path, s): bool` | `: !void`, fails with `FileError::WriteFailed(path)` | **[E066](/docs/errors/e066/)** / **[E124](/docs/errors/e124/)** / **[E057](/docs/errors/e057/)** (`!`) |
+| `fs::mkdir`, `fs::remove_file`, `fs::remove_dir`: `bool` | `!void`, fail with `FsError::MkdirFailed` / `RemoveFileFailed` / `RemoveDirFailed` (each carries the path) | **[E124](/docs/errors/e124/)** / **[E066](/docs/errors/e066/)** / **[E057](/docs/errors/e057/)** (`!`) |
 | `os::set_env(...): bool` | `!void`, fails with `OsError::SetEnvFailed(name)` | type error where the `bool` was used |
 | `http::Server.listener`, `.routes` | private | **[E088](/docs/errors/e088/)** |
 
@@ -893,7 +896,7 @@ wrappers were for `List<int>` only.
 `false` now fails as an error value, and the caller handles it with `recover`. The
 old test:
 
-<Code title="migrating_to_2_13_standard_library_2.tr">
+<Diagnostic file="migrating_to_2_e057.tr">
 ```turf
 import io;
 import fs;
@@ -905,11 +908,24 @@ fn main(): int {
     return 0;
 }
 ```
-</Code>
+```text
+migrating_to_2_e057.tr (1 error)
+
+● I cannot use `!` on a `!void`: its operand must be a `bool`.
+  error [E057] operator applied to the wrong kind of value · migrating_to_2_e057.tr:5:8
+
+  5 │     if !fs::mkdir("/nonexistent_dir/sub") {
+    │        ━ this operator does not apply to these operands
+
+  Hint: A `!void` reports a failure as an error, not as `false`: handle it with `recover`, as in `f() recover run { ... };`.
+
+  More: turf explain E057
+```
+</Diagnostic>
 
 becomes:
 
-<Program file="migrating_to_2_13_standard_library_3.tr">
+<Program file="migrating_to_2_13_standard_library_2.tr">
 ```turf
 import io;
 import fs;
@@ -969,16 +985,15 @@ fn main(): int {
 ```text
 migrating_to_2_e096.tr (1 error)
 
-── error at line 4, col 12 [E096 · invalid error payload]
+● I cannot use `FileError::NotFound` on its own, because it declares payload fields (path: string).
+  error [E096] invalid error payload · migrating_to_2_e096.tr:4:16
 
-  I cannot use `FileError::NotFound` on its own, because it declares payload fields (path: string).
+  4 │     return io::FileError::NotFound;
+    │                ━━━━━━━━━━━━━━━━━━━ this payload is not valid
 
   Hint: Construct it with its payload as `FileError::NotFound(...)`, or test for it in a `compare` with `matches FileError::NotFound(..):`.
 
-  4 │     return io::FileError::NotFound;
-    │            ^~ this payload is not valid
-
-  Run `turf --explain E096` for more details.
+  More: turf explain E096
 ```
 </Diagnostic>
 
