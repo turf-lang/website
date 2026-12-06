@@ -5,7 +5,7 @@ title: TurfLang 3.0.0 and the end of 2.x
 description: Define what ships in 3.0.0, how 2.11 prepares for it, and how 2.x is supported and then discontinued.
 status: proposed
 date: 2026-10-15
-updated: 2026-10-25
+updated: 2026-11-25
 authors:
   - Turf Team
 discussion: https://github.com/turf-lang/turf-lang/discussions/388
@@ -40,7 +40,6 @@ The last 2.x minor adds no feature. It makes the upgrade easy:
 | Remove items deprecated by `@deprecated` | Removal is not allowed before 3.0 | The message names the replacement, and `turf migrate` renames where the signature matches |
 | Retire `lint-set` pins older than 2.11 | Pinned builds change | Documented |
 | Raw pointers in a package's `pub` API ([TDP-2-018](/tdp/2-018/), safe library interfaces) | Rejects packages that compile in 2.x | Wrap the pointer in a struct or a safe reference |
-| Raw-receiver method calls need `unsafe` ([TDP-2-018](/tdp/2-018/), safe library interfaces) | Rejects programs that compile in 2.x | `turf migrate 3.0` wraps the call |
 | `turfc` is a compiler only ([TDP-2-019](/tdp/2-019/), a pure compiler) | Scripts calling removed flags fail | The `turf` commands are unchanged |
 | One release flavour ([TDP-2-019](/tdp/2-019/), a pure compiler) | Install recipes and URLs change | Recipes and the download page updated |
 
@@ -62,7 +61,7 @@ After 3.0.0, 3.0.x patches come first, and then additive minors again under the 
 
 ## Constitution check
 
-- **I. Safe by default, unsafe by declaration.** 3.0 tightens it: unsafe checks promoted, raw receivers marked, debug checks default at `-O0`.
+- **I. Safe by default, unsafe by declaration.** 3.0 tightens it: unsafe checks promoted, raw pointers kept out of public APIs, debug checks default at `-O0`.
 - **II. Native performance, with costs you can read.** Release builds are unaffected. The debug-check cost at `-O0` is the named one.
 - **III. The compiler is the authority.** The migration is done by the tool and checked by the compiler. No user has to guess.
 - **IV. Nothing crosses a boundary implicitly.** Every break is listed, with its reason and its migration.

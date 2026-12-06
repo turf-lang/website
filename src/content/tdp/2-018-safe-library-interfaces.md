@@ -2,10 +2,10 @@
 major: 2
 number: 18
 title: Safe library interfaces
-description: Count and report a package's unsafe code, warn when a raw pointer leaks through its public API or a method is called through one, and make both errors in 3.0.
+description: Count and report a package's unsafe code, warn when a raw pointer leaks through its public API, and make that an error in 3.0.
 status: proposed
 date: 2026-10-15
-updated: 2026-10-25
+updated: 2026-11-25
 authors:
   - Turf Team
 discussion: https://github.com/turf-lang/turf-lang/discussions/390
@@ -13,15 +13,14 @@ discussion: https://github.com/turf-lang/turf-lang/discussions/390
 
 ## Summary
 
-The goal is that a Turf library can wrap C, keep every `unsafe` line inside itself, and present a safe API. This proposal supplies the missing visibility and rules. `turf graph` and a readable `turf audit` report each package's unsafe surface. A raw pointer in a package's `pub` API becomes a warning. A method call through a raw-pointer receiver becomes a warning in 2.3. In 3.0 both become errors. Together with the checking mode of [TDP-2-015](/tdp/2-015/) (runtime debug checks), a memory error in a program always traces to a named unsafe region in a named package.
+The goal is that a Turf library can wrap C, keep every `unsafe` line inside itself, and present a safe API. This proposal supplies the missing visibility and rules. `turf graph` and a readable `turf audit` report each package's unsafe surface. A raw pointer in a package's `pub` API becomes a warning, and in 3.0 an error. Together with the checking mode of [TDP-2-015](/tdp/2-015/) (runtime debug checks), a memory error in a program always traces to a named unsafe region in a named package.
 
 ## Motivation
 
-What exists is the right foundation: `unsafe { }` blocks, the per-file `unsafe module;` capability, and `[unsafe] allow` in `turf.toml` that grants a package by name. Three gaps remain:
+What exists is the right foundation: `unsafe { }` blocks, the per-file `unsafe module;` capability, and `[unsafe] allow` in `turf.toml` that grants a package by name. Two gaps remain:
 
 - **No one can see the unsafe surface.** To know how much unsafe code a dependency contains, a person must read it.
 - **A wrapper can leak a raw pointer.** A library may return a raw pointer from a `pub` function, handing unsafety to every caller while appearing safe.
-- **A known gap in the rules.** A method call through a raw-pointer receiver, such as `a.next.get()` with `next: Node*`, needs no `unsafe { }` today, though it dereferences a raw pointer.
 
 ## Design
 
@@ -56,39 +55,30 @@ A raw pointer type (`ptr`, `T*`) in a package's `pub` API is a warning from 2.7.
 
 ### Raw-receiver method calls
 
-A method call whose receiver is a raw pointer is a warning in 2.3 and an error in 3.0:
-
-```turf
-unsafe {
-    value = node.next.get();
-}
-```
-
-The 3.0 migration wraps the call in `unsafe { }` automatically, since the call's meaning does not change.
+A method call whose receiver is a raw pointer, such as `a.next.get()` with `next: Node*`, dereferences the pointer, so it already needs `unsafe { }` like any other dereference (error E130 outside one). This proposal adds no rule for it.
 
 ## Constitution check
 
-- **I. Safe by default, unsafe by declaration.** This closes two places where unsafe behaviour had no declaration: a raw pointer in a public API and a raw-receiver call.
+- **I. Safe by default, unsafe by declaration.** This closes a place where unsafe behaviour had no declaration: a raw pointer in a public API.
 - **II. Native performance, with costs you can read.** Not affected. Everything here is a compile-time check or a report.
 - **III. The compiler is the authority.** The compiler produces the counts and decides which calls need `unsafe`, deterministically.
 - **IV. Nothing crosses a boundary implicitly.** A package boundary now shows its unsafe surface, and a pointer cannot cross it unmarked.
 - **V. A few general mechanisms, not many special cases.** It builds on the existing `unsafe` marks and the existing allow list.
 - **VI. It works when you install it.** `turf audit` is part of `turf` and needs no extra download.
-- **VII. Stability is a promise.** Both rules are warnings in 2.x, with at least two minors in the field. The errors arrive in 3.0 with an automatic migration for the raw-receiver call and documented steps for the API rule.
+- **VII. Stability is a promise.** The API rule is a warning in 2.x, with at least two minors in the field. The error arrives in 3.0 with documented steps.
 - **VIII. A claim is not true until it is demonstrated.** The report's counts are tested against known packages, and each warning has a failing and a passing test.
 
 The Non-Goals hold. This does not add a borrow checker. It asks for no no-runtime targets, and no model is involved.
 
 ## Migration
 
-In 2.x nothing breaks: both are warnings, and they can be silenced with lint levels. In 3.0, `turf migrate 3.0` wraps raw-receiver calls in `unsafe { }`. A package exposing a raw pointer must wrap it in a struct or a safe reference, using contracts for bindings.
+In 2.x nothing breaks: the API rule is a warning, and it can be silenced with lint levels. In 3.0 a package exposing a raw pointer must wrap it in a struct or a safe reference, using contracts for bindings.
 
 ## Verification
 
 - Tests of the report against packages with known counts of each kind.
-- A failing and a passing test for each warning, and the false-positive record over the standard library, tests, showcase and examples.
-- A test that `lint-set = "3.0"` reports both as errors on 2.11.
-- A test that the migration produces code that compiles and keeps its meaning.
+- A failing and a passing test for the warning, and the false-positive record over the standard library, tests, showcase and examples.
+- A test that `lint-set = "3.0"` reports it as an error on 2.11.
 
 ## Drawbacks
 
