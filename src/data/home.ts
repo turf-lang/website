@@ -386,17 +386,15 @@ export const commandGroups: CommandGroup[] = [
 export const diagnostic = `$ turf check oob.tr
 oob.tr (1 error)
 
-── error at line 4, col 18 [E001 · array error]
-
-  Array index out of bounds!
-  You tried to access 'primes[5]', but 'primes' only has 3 elements (indices 0 to 2, or -1 to -3 counting from the end).
-
-  Hint: Array indices start at 0 and go up to size - 1; a negative index counts back from the end (-1 is the last element).
+● I cannot use \`primes[5]\`, because \`primes\` has only 3 elements.
+  error [E001] array bounds · oob.tr:4:19
 
   4 │     return primes[i];
-    │                  ^ Here!
+    │                   ━ this index is outside the array
 
-  Run \`turf --explain E001\` for more details.`;
+  Hint: Use an index from 0 to 2, or \`-1\` to \`-3\` to count from the end.
+
+  More: turf explain E001`;
 
 export const stdlibGroups: [modules: string[], purpose: string][] = [
     [["strings", "array", "math"], "string search, slicing, splitting and parsing; `int[]` helpers; `abs`, `min`, `clamp`, libm functions"],
