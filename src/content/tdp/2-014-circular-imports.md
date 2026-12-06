@@ -5,7 +5,7 @@ title: Circular imports
 description: Allow two modules to import each other, so a program that is rejected today for a cycle compiles.
 status: accepted
 date: 2026-10-15
-updated: 2026-10-16
+updated: 2026-12-06
 authors:
   - Turf Team
 ---
@@ -27,11 +27,11 @@ A module may import another module that, directly or through others, imports it 
 ```turf
 // tree.tr
 import node;
-export struct Tree { root: &?node::Node; }
+pub struct Tree { root: &?node::Node }
 
 // node.tr
 import tree;
-export struct Node { owner: &?tree::Tree; value: int; }
+pub struct Node { owner: &?tree::Tree, value: int }
 ```
 
 Declarations are collected from every module in a cycle before any body is checked, so a type or function in one module can be named by the other regardless of the order in which they are read.

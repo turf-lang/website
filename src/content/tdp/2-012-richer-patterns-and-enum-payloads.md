@@ -5,7 +5,7 @@ title: Richer patterns and enum payloads
 description: Make `compare` usable as an expression, add range and nested or-patterns, and let plain enums carry data.
 status: accepted
 date: 2026-10-15
-updated: 2026-10-16
+updated: 2026-12-06
 authors:
   - Turf Team
 ---
@@ -29,7 +29,7 @@ A `compare` may appear where a value is expected, and each arm yields a value.
 ```turf
 immut label = compare score {
     0 => "none",
-    1..9 => "few",
+    1..10 => "few",
     10.. => "many",
 };
 ```
@@ -38,11 +38,16 @@ All arms must have the same type, and the arms must cover every case, as a state
 
 ### Range patterns and nested or-patterns
 
-A range pattern matches every value in an interval. An or-pattern may appear inside another pattern, not only at its top.
+A range pattern matches every value in an interval. A bounded range stops before its end, as `a..b` does in a `for` loop, so `0..10` matches 0 to 9 and the next arm can start at `10`. An or-pattern may appear inside another pattern, not only at its top.
 
 ```turf
+compare n {
+    0..10 => one_digit(),
+    10..100 => two_digits(),
+    _ => more(),
+}
+
 compare ch {
-    '0'..'9' => digit(),
     'a' | 'e' | 'i' | 'o' | 'u' => vowel(),
     _ => other(),
 }
