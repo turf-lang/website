@@ -5,7 +5,7 @@ title: TurfLang 3.0.0 and the end of 2.x
 description: Define what ships in 3.0.0, how 2.11 prepares for it, and how 2.x is supported and then discontinued.
 status: proposed
 date: 2026-10-15
-updated: 2026-11-25
+updated: 2026-12-26
 authors:
   - Turf Team
 discussion: https://github.com/turf-lang/turf-lang/discussions/388
@@ -13,7 +13,7 @@ discussion: https://github.com/turf-lang/turf-lang/discussions/388
 
 ## Summary
 
-3.0.0 is the release that finishes two aims: a pure compiler, and libraries you can trust with a way to ship them. This proposal sets out what 3.0.0 contains (the breaking register), how the last 2.x minor makes the upgrade a non-event, and the schedule for supporting and then ending 2.x. It is not an accumulation of breaks. An entry is on the list only because it could not go in a minor, and entries expected to be empty stay empty unless a soundness hole forces them.
+3.0.0 is the release that finishes two aims: a pure compiler, and libraries you can trust with a way to ship them. This proposal sets out what 3.0.0 contains (the breaking register), how the last 2.x minor makes the upgrade a non-event, and the schedule for supporting and then ending 2.x. It is not an accumulation of breaks. An entry is on the list only because it could not go in a minor, and entries expected to be empty stay empty unless a soundness hole forces them. One set of new features ships with it, [TDP-3-004](/tdp/3-004/), Turf as a first language.
 
 ## Motivation
 
@@ -41,15 +41,22 @@ The last 2.x minor adds no feature. It makes the upgrade easy:
 | Retire `lint-set` pins older than 2.11 | Pinned builds change | Documented |
 | Raw pointers in a package's `pub` API ([TDP-2-018](/tdp/2-018/), safe library interfaces) | Rejects packages that compile in 2.x | Wrap the pointer in a struct or a safe reference |
 | `turfc` is a compiler only ([TDP-2-019](/tdp/2-019/), a pure compiler) | Scripts calling removed flags fail | The `turf` commands are unchanged |
+| A range that counts the wrong way runs zero times ([TDP-3-004](/tdp/3-004/), Turf as a first language) | A loop that runs past its end and leaves with `break` stops running | A 2.x warning first; the loop is rewritten as `while true` |
 | One release flavour ([TDP-2-019](/tdp/2-019/), a pure compiler) | Install recipes and URLs change | Recipes and the download page updated |
 
 Several other possible breaks are expected to stay **empty**: a collector write-barrier contract, new reserved words, a changed function-array type, a changed function-value layout, concurrency rules that reject code, a new manifest format major, and a different spelling for type arguments. An entry that turns out to be needed waits for 4.0 unless it closes a soundness hole.
+
+### One exception: Turf as a first language
+
+[TDP-3-004](/tdp/3-004/) lets a program run without `main`, lets a function leave out `: void`, and adds `f"..."` strings and list literals. These break nothing, so by the rule above they would wait for a 3.x minor. They ship in 3.0.0 because a major version is when people look at a language again, and Turf 3 should be easy to learn on the day it comes out.
+
+The exception covers that proposal and nothing else. Its features are finished and tested before the first release candidate.
 
 ### Releasing
 
 1. 2.11.0 ships the pin, the migration tool and the guide.
 2. 3.0.0 release candidates are cut from the main branch, as for 2.0. The registry's most-used packages are built against each candidate and their authors told of failures.
-3. 3.0.0 ships with the register applied. The website's current documentation switches to 3.0, and the 2.x documentation moves to an archived section.
+3. 3.0.0 ships with the register applied and TDP-3-004's features in it. The website's current documentation switches to 3.0, and the 2.x documentation moves to an archived section.
 
 ### The end of 2.x
 
@@ -87,6 +94,7 @@ This proposal is the migration plan. A project can prepare early with `lint-set 
 
 - A major version is churn for users regardless of how mechanical the migration is.
 - Maintaining 2.x for six months is a cost.
+- TDP-3-004 makes 3.0.0 larger to build and test than a release that only removes things.
 - A short register can tempt people to add to it. The rule that an entry must justify why it cannot be a minor is the guard.
 
 ## Alternatives

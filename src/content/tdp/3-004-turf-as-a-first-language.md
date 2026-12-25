@@ -13,7 +13,7 @@ authors:
 
 Turf should be a language a child can learn first, and keep using as an adult. This proposal removes what a beginner has to write before they know what it means. A small program needs no `main`. A function that returns nothing does not have to say so. A value can be written inside a string. A `List` can be written as `[1, 2, 3]`. A range that counts the wrong way runs zero times. It also amends the Constitution, for the first time, with a ninth principle, "Easy to learn, all the way down", so that later proposals are held to the same test.
 
-Everything here except the range rule accepts programs that are errors today. It is proposed for Turf 3.
+Everything here except the range rule accepts programs that are errors today. It ships in 3.0.0.
 
 ## Motivation
 
@@ -117,6 +117,7 @@ immut scores: List<int> = [90, 72, 85];   // List<int>::from([90, 72, 85])
 
 - The rule reads the type's declaration and never its name, so a user's own collection works the same way.
 - It applies to a literal only. An array variable is never converted silently.
+- Turf 3 stops filling in type arguments that a call leaves out: `List::default()` becomes `List<int>::default()`. That rule is about calls. Here there is no call to complete, and the type arguments are already written once, in the type.
 - The written type is what makes it a list. `immut scores = [90, 72, 85];` stays an `int[3]`, with no allocation.
 
 ### 5. A range that counts the wrong way
@@ -128,6 +129,10 @@ This is the one part that changes what an existing program does. It needs an ent
 ### Teaching order
 
 The documentation gains a path that introduces one idea at a time: print, variables, `if`, loops, functions, lists, structs. `main`, exit statuses, modules, references and `unsafe` come after a learner has written programs worth organizing. Error messages in the first chapters are part of the lesson and are reviewed as text for a beginner.
+
+### Release
+
+Parts 1 to 4 are additive, and [TDP-2-020](/tdp/2-020/) keeps additive features out of 3.0.0. This proposal is its one exception: all five parts ship in 3.0.0, so that Turf 3 is easy to learn on the day it comes out. Parts 1 to 4 are finished before the first release candidate.
 
 ## Constitution amendment
 
@@ -181,6 +186,7 @@ Parts 1 to 4 break nothing, and no program has to adopt them. For part 5, a loop
 - **A forgotten return type is caught later.** Today it is an error at the signature. Under this proposal it is an error at the first `return` with a value.
 - **Leaving out a type means two things.** On a function it means `void`; on a lambda it means "from where it is used".
 - **An `f` is one more symbol.** It is kept because `"{"` is ordinary text in existing programs.
+- **3.0.0 grows.** It would otherwise contain only breaking changes, so there is more to test before it ships.
 - **The language grows** to make its beginning smaller. Every form here has a long form that stays valid.
 
 ## Alternatives
@@ -194,7 +200,7 @@ Parts 1 to 4 break nothing, and no program has to adopt them. For part 5, a loop
 
 ## Unresolved questions
 
-- **Which release.** [TDP-2-020](/tdp/2-020/) limits 3.0.0 to breaking changes, so parts 1 to 4 need either an exception for 3.0.0 or a 3.x minor.
+- **The check for part 5.** Which 2.x minor carries the check that finds wrong-way loops whose bounds are known only at run time?
 - **Constants in a program without `main`.** Is "a constant `immut` is visible in functions, any other is not" clear to a beginner, or should no top-level variable be visible in a function?
 - **Semicolons.** Beginners forget them. Making them optional can silently change where a statement ends, so it needs its own proposal and evidence from the learner study.
 - **`List` without an import.** Should the most common collection be available everywhere, as `printline` is?
