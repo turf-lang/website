@@ -7,6 +7,7 @@ status: draft
 date: 2026-12-26
 authors:
   - Turf Team
+discussion: https://github.com/turf-lang/turf-lang/discussions/412
 ---
 
 ## What Turf 3 is for
