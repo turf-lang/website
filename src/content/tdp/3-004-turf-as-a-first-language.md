@@ -11,7 +11,7 @@ authors:
 
 ## Summary
 
-Turf should be a language a child can learn first, and keep using as an adult. This proposal removes what a beginner has to write before they know what it means. A small program needs no `main`. A function that returns nothing does not have to say so. A value can be written inside a string. A `List` can be written as `[1, 2, 3]`. A range that counts the wrong way runs zero times. It also adds a ninth principle to the Constitution, "Easy to learn, all the way down", so that later proposals are held to the same test.
+Turf should be a language a child can learn first, and keep using as an adult. This proposal removes what a beginner has to write before they know what it means. A small program needs no `main`. A function that returns nothing does not have to say so. A value can be written inside a string. A `List` can be written as `[1, 2, 3]`. A range that counts the wrong way runs zero times. It also amends the Constitution, for the first time, with a ninth principle, "Easy to learn, all the way down", so that later proposals are held to the same test.
 
 Everything here except the range rule accepts programs that are errors today. It is proposed for Turf 3.
 
@@ -131,7 +131,9 @@ The documentation gains a path that introduces one idea at a time: print, variab
 
 ## Constitution amendment
 
-Three changes. No existing principle is altered or renumbered.
+With this proposal we, the maintainers of Turf, amend the Constitution for the first time since it was written in October 2026. It says its principles are "changed rarely and openly, with the reasoning published", and this is that reasoning: the eight principles protect a program's safety, speed and stability, and none of them protects the person learning to write one. A goal the Constitution does not name is a goal every other proposal can overlook.
+
+The amendment takes effect when this proposal is accepted. It has three parts, and no existing principle is altered or renumbered.
 
 **A ninth principle, after VIII:**
 
