@@ -9,6 +9,16 @@ authors:
   - Turf Team
 ---
 
+## What Turf 3 is for
+
+**Programming should be easy to learn. And you shouldn't have to switch languages when you get good at it.**
+
+1. **Approachable.** Made to be a child's first programming language.
+2. **Capable.** Native speed, and control over memory when you need it.
+3. **Clear and safe.** Mistakes are caught early and explained in plain words.
+
+This proposal is about the first of the three. The other two are what it must not cost.
+
 ## Summary
 
 Turf should be a language a child can learn first, and keep using as an adult. This proposal removes what a beginner has to write before they know what it means. A small program needs no `main`. A function that returns nothing does not have to say so. A value can be written inside a string. A `List` can be written as `[1, 2, 3]`. A range that counts the wrong way runs zero times. It also amends the Constitution, for the first time, with a ninth principle, "Easy to learn, all the way down", so that later proposals are held to the same test.
