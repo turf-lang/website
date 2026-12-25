@@ -1,6 +1,6 @@
 ---
 title: Why another language?
-description: We started as a research project and ended up as a fully programmable systems programming language. This is the question we set out to answer, the bets we made along the way, and what we still don't know.
+description: We wanted a first language for children, with the speed of C. Then came a research project, and then a systems programming language. This is where Turf came from, the bets we made along the way, and what we still don't know.
 date: 2026-10-15
 author: Aayush Shukla
 github: a2ys
@@ -8,11 +8,13 @@ github: a2ys
 
 There are already a lot of programming languages, and many of them are very good. So why build another one?
 
-The honest answer is that we didn't start out wanting new syntax. We started with a question, and we needed a language to answer it in. The question is this: if a compiler explains its errors really well, how much faster can people build software? And how much further can an AI model take that, without ever being trusted to decide whether your program is correct?
+It began with one idea: could there be a language that takes Python's place in today's textbooks, and still runs at the speed of C? We wanted a language a child could learn first, and never have to leave because it was too slow.
 
-Turf is the language we built to answer that question with measurements instead of guesses. Along the way it also became a language you can actually use. This post covers the question, the choices we made, the things we gave up, and the things we still don't know.
+That idea turned into a research question, because a beginner spends a lot of time stuck, and the compiler's error messages are what they have in front of them when they are. If a compiler explains its errors really well, how much faster can people build software? And how much further can an AI model take that, without ever being trusted to decide whether your program is correct?
 
-## The question behind the language
+Turf is the language we built to answer that question with measurements instead of guesses. Along the way it also became a language you can actually use. The first idea got less of our attention than it deserved, and [we come back to it below](#the-idea-we-started-with). This post covers the question, the choices we made, the things we gave up, and the things we still don't know.
+
+## The research question
 
 Think about how you spend your time when you program. Not much of it goes on typing. Most of it goes on a loop you already know well: you write something, it breaks, you read the error, you try to understand it, you fix it, and you start again.
 
@@ -139,6 +141,16 @@ The AI work follows the same rules, and it depends on them. The compiler is the 
 ## What Turf will not be
 
 It matters just as much to say what we are not trying to do. Turf has no borrow checker, so if you want the strongest compile-time memory guarantees and don't mind the extra effort, Rust is the better tool. It has no mode for embedded systems that can't have a runtime, because Turf has a runtime. It has no AI in the compilation path, now or ever. And it isn't finished: version 2.0 has no closures, no concurrency, and no package registry. Some of these are on a public list of things we might add. For the rest, the answer is "no" until someone makes a good case.
+
+## The idea we started with
+
+When this post was first published, it left out the idea that came before the research. That omission says something about how we had been working. We had put our effort into safety, speed and error messages, and very little into what a child has to type on the first day.
+
+Printing three scores from a list in Turf 2.4 takes an import, a `main` function with a return type, an index, a cast and a `return 0`. A teacher would have to say "ignore this for now" on almost every line.
+
+[TDP-3-004](/tdp/3-004/) is our proposal to change that. A first program would contain only what it does, and everything else would wait until it is needed. It would also amend our constitution for the first time, to make "easy to learn" a principle that every later proposal has to respect. It is a draft, and we want it to arrive with Turf 3.
+
+We can't say yet that Turf is easy for children. We will know when children have learned with it, and we will publish what we find.
 
 ## Is it for you?
 
