@@ -199,7 +199,7 @@ This is the order as it stands today.
 | **3.0** | The breaking changes, all of them warned about before |
 | **3.1 and 3.2** | Threads, then async |
 
-Patches, like `2.4.1`, carry bug fixes and documentation only.
+Patches, like `2.1.1`, carry bug fixes and documentation only.
 
 One detail about 2.7 is worth a sentence. The package registry ([TDP-2-017](/tdp/2-017/)) is meant to be a static index with no server. It means a Turf package can be published and found without anyone having to keep a service running forever.
 

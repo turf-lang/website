@@ -21,7 +21,7 @@ Version 2.5.0 changes nothing you have already written. Everything in it is addi
 
 This is [TDP-2-009](/tdp/2-009/), phase 3.
 
-- **Lambda types from where the lambda is passed.** Where a function type is expected, a lambda's parameter types are read from it, and its return type from its `return` when the callee leaves it open. The fully annotated form `fn(x: int): int { ... }` stays valid. A lambda with nothing to read from, such as `mut f = fn(x) { ... };`, still needs its types written, as it does today (E128, E129).
+- **Lambda types from where the lambda is passed.** Where a function type is expected, a lambda's parameter types are read from it, and its return type from its `return` when the callee leaves it open. The fully annotated form `fn(x: int): int { ... }` stays valid. A lambda with nothing to read from, such as `mut f = fn(x) { ... };`, still needs its types written (E129).
 - **`List.map`, `List.filter` and `List.find`.** They take a closure, so the closures from 2.4.0 have somewhere to go.
 - **A router that takes closures.** An `http` handler can capture what it needs, such as the server's configuration, without a global.
 
@@ -122,6 +122,13 @@ pub struct Tree { root: &?node::Node }
 import tree;
 pub struct Node { owner: &?tree::Tree, value: int }
 ```
+
+## Fixes
+
+There is no separate patch release after 2.4.0, so its bug fixes ship here ([#399](https://github.com/turf-lang/turf-lang/issues/399)).
+
+- At `-O2`, an array indexed in a loop could be collected while the loop still read it, which gave wrong results.
+- A method that lists its struct's type parameters in another order, or after its own, binds them by name everywhere.
 
 ## For contributors
 
