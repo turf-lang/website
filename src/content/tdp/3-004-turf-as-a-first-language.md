@@ -1,0 +1,201 @@
+---
+major: 3
+number: 4
+title: Turf as a first language
+description: Let a first program contain only what it does, with statements that run without `main`, functions that return nothing without saying so, values inside strings, and lists written as `[1, 2, 3]`; and make "easy to learn" a principle of the Constitution.
+status: draft
+date: 2026-12-26
+authors:
+  - Turf Team
+---
+
+## Summary
+
+Turf should be a language a child can learn first, and keep using as an adult. This proposal removes what a beginner has to write before they know what it means. A small program needs no `main`. A function that returns nothing does not have to say so. A value can be written inside a string. A `List` can be written as `[1, 2, 3]`. A range that counts the wrong way runs zero times. It also adds a ninth principle to the Constitution, "Easy to learn, all the way down", so that later proposals are held to the same test.
+
+Everything here except the range rule accepts programs that are errors today. It is proposed for Turf 3.
+
+## Motivation
+
+This is a first program that prints three scores, in Turf 2.4:
+
+```turf
+import list::List;
+
+fn main(): int {
+    immut scores: List<int> = List::from([90, 72, 85]);
+    for i in 0..scores.length() {
+        printline((scores[i] to string) + " points");
+    }
+    return 0;
+}
+```
+
+And in Python:
+
+```python
+scores = [90, 72, 85]
+for score in scores:
+    print(f"{score} points")
+```
+
+Before the Turf version prints anything, its author has met modules, functions, return types, generics, static methods, indexes, casts and exit statuses. Each has a good reason to exist. None is a reason a ten-year-old can use on the first day, so a teacher has to say "ignore this for now", line after line.
+
+Python became the usual first language in part because it never asks for that. Its price arrives later: many mistakes appear only when the line runs, and a fast program often means learning a second language. Turf already checks programs before they run and compiles them to native code. What it lacks is the easy beginning.
+
+## Design
+
+The same program under this proposal:
+
+```turf
+import list::List;
+
+immut scores: List<int> = [90, 72, 85];
+
+for score in scores {
+    printline(f"{score} points");
+}
+```
+
+If the list does not need to grow, `immut scores = [90, 72, 85];` is a fixed array and the import goes too. `for score in scores` over a `List` comes from [TDP-2-011](/tdp/2-011/) and is not part of this proposal.
+
+### 1. Programs without `main`
+
+The file given to `turf run` or `turf build` may have statements at its top level. They run in order, from top to bottom, as the body of a `main` the author did not write. Reaching the end exits with status 0.
+
+```turf
+fn square(x: int): int {
+    return x * x;
+}
+
+printline(square(7));
+```
+
+- **Declarations keep their meaning.** Functions, structs, enums and imports are declared as they are today, and a function can be called above the line that declares it.
+- **`mut` and `immut` at the top level.** An `immut` with a constant initializer is a module constant, as today, and functions can use it. Any other is a local variable of the program's body. A function that names one is an error whose hint says to pass it as a parameter. Turf still has no mutable global variables.
+- **One or the other.** A file with top-level statements and a `main` is an error that shows both places.
+- **Only the program's own file.** An imported module with top-level statements is an error, so importing a module never runs code.
+- **`return` and `try`** at the top level are errors. The hint for the first shows how to write `main`; the second follows the rule `main` has today, that an error is handled where it happens.
+
+When a program outgrows this, its statements move inside `fn main() { }` unchanged.
+
+### 2. A function that returns nothing
+
+A function or method with a body may leave out its return type, which means `: void`:
+
+```turf
+fn greet(name: string) {
+    printline(f"hello {name}");
+}
+```
+
+- It never means "work it out". A `return` with a value in such a function is an error, and its `Fix:` writes the return type when the value's type is known.
+- `main` follows the same rule, so `fn main() { ... }` is `fn main(): void { ... }`, which already compiles.
+- An `extern fn` still writes its return type, since there is no body to check it against.
+- A lambda keeps the rule of [TDP-2-009](/tdp/2-009/): its left-out type comes from where it is used.
+
+### 3. Values inside strings
+
+A string that starts with `f"` may contain expressions in braces:
+
+```turf
+printline(f"{name} scored {total / count} points");
+```
+
+- `f"{score} points"` means `(score to string) + " points"`. Whatever `to string` accepts can go in the braces, and whatever it rejects is an error that points inside the string.
+- `{{` and `}}` write a brace. An ordinary `"..."` string never changes meaning.
+- The braces hold one expression. There are no width or precision codes; a function call does that work.
+- An `f"..."` allocates the string it makes, as `+` does.
+
+### 4. Lists written as `[1, 2, 3]`
+
+Where a type is expected and that type has a static `from` method taking an array, an array literal is accepted and passed to it:
+
+```turf
+immut scores: List<int> = [90, 72, 85];   // List<int>::from([90, 72, 85])
+```
+
+- The rule reads the type's declaration and never its name, so a user's own collection works the same way.
+- It applies to a literal only. An array variable is never converted silently.
+- The written type is what makes it a list. `immut scores = [90, 72, 85];` stays an `int[3]`, with no allocation.
+
+### 5. A range that counts the wrong way
+
+`for i in 5..1` runs zero times. Today it counts up from 5 and never reaches its end. The compiler already warns when it can see both bounds; it cannot see them in `for i in 0..n` when `n` turns out to be negative. A step that moves away from the end is treated the same way. Counting down stays explicit: `for i in 5..1 step i--`.
+
+This is the one part that changes what an existing program does. It needs an entry in the 3.0 breaking register, and a warning in 2.x first.
+
+### Teaching order
+
+The documentation gains a path that introduces one idea at a time: print, variables, `if`, loops, functions, lists, structs. `main`, exit statuses, modules, references and `unsafe` come after a learner has written programs worth organizing. Error messages in the first chapters are part of the lesson and are reviewed as text for a beginner.
+
+## Constitution amendment
+
+Three changes. No existing principle is altered or renumbered.
+
+**A ninth principle, after VIII:**
+
+> ### IX. Easy to learn, all the way down
+>
+> A first program contains only what it does. Each further idea is learned when it is needed and not before, and what was learned first stays true. Turf prefers words to symbols, and one clear way to several. A beginner should be able to read a line aloud and be right about what it does. Making something easy never hides what it costs or how it can fail.
+
+**The first paragraph of the Preamble:**
+
+> Turf is a compiled, statically typed language that can be someone's first and need not be replaced by their second. It offers native speed and memory safety without having to learn an ownership calculus, to a child writing a first program and to an engineer writing a system. It is built on the belief that a language earns trust through guarantees it can demonstrate, not through features it can list.
+
+**"Where Turf Sits", which today describes Turf through Rust, C and Go, becomes:**
+
+> Turf is one language from the first program to the last. A beginner starts with a few words and is told about a mistake before the program runs, in a message written to teach. An engineer reaches references, memory layout and foreign code in the same language, each visible where it is used. The programmer's effort goes to the problem and not to the memory model. Where another language is the better tool, we say so.
+
+## Constitution check
+
+- **I. Safe by default, unsafe by declaration.** No new form skips a check. Top-level variables cannot become mutable globals.
+- **II. Native performance, with costs you can read.** An `f"..."` allocates and is marked by its `f`. A list literal allocates only where a list type is written. The rest is resolved at compile time.
+- **III. The compiler is the authority.** Each form has one meaning, fixed by rules in the compiler. Types are checked as strictly as in the long form.
+- **IV. Nothing crosses a boundary implicitly.** Importing a file never runs code. A function cannot see the program body's variables. `try` at the top level is an error, so no failure disappears.
+- **V. A few general mechanisms, not many special cases.** The return type rule covers every function and not only `main`. The list rule covers every type with a matching `from`. Programs without `main` are a special case, confined to one file per program.
+- **VI. It works when you install it.** One file with one line runs. The first hour is spent on the program.
+- **VII. Stability is a promise.** Parts 1 to 4 accept programs that are errors today. Part 5 goes through the breaking register with a warning first.
+- **VIII. A claim is not true until it is demonstrated.** "Easy" is a claim. See Verification.
+
+The Non-Goals hold: no borrow checker, no no-runtime targets, no AI in the compilation path.
+
+## Migration
+
+Parts 1 to 4 break nothing, and no program has to adopt them. For part 5, a loop that relies on running past its end is rewritten as `while true`. The 2.x warning finds loops with constant bounds; a loop with computed bounds that relied on it needs a debug check to be found.
+
+## Verification
+
+- **Same program.** Each new form compiles to the same checks and output as its long form: top-level statements against `main`, `f"..."` against `to string` and `+`, a literal against `from`.
+- **Nothing else changes.** The 2.0 compatibility corpus passes unchanged under parts 1 to 4.
+- **Errors.** Every error named above has a test for its code, its position and its hint, including one inside the braces of an `f"..."`.
+- **Tools.** The formatter, the language server and the editor grammars handle every form before it ships.
+- **The textbook test.** The exercises of the first chapters of an introductory Python course are written in Turf. For each, count the ideas a learner must be told to ignore. The target is none.
+- **Real learners.** People who have never programmed, children among them with the consent of their parents and school, work through the first chapters while we record where they stop and which messages help. The results are published whatever they show. Until then, Turf does not claim to be easy for children.
+
+## Drawbacks
+
+- **Two shapes of program.** A reader meets files with `main` and files without. The rule against having both keeps each file in one shape.
+- **A forgotten return type is caught later.** Today it is an error at the signature. Under this proposal it is an error at the first `return` with a value.
+- **Leaving out a type means two things.** On a function it means `void`; on a lambda it means "from where it is used".
+- **An `f` is one more symbol.** It is kept because `"{"` is ordinary text in existing programs.
+- **The language grows** to make its beginning smaller. Every form here has a long form that stays valid.
+
+## Alternatives
+
+- **Do nothing, and teach around it.** Every course would open with lines to ignore.
+- **A separate beginner's language or mode.** Rejected. Learners would have to leave it, and what they learned first would stop being true.
+- **Leave types out everywhere, as Python does.** Rejected. Finding mistakes before the program runs is what Turf can offer a beginner that Python does not.
+- **Blocks by indentation.** Rejected. It would be a second syntax for every construct, and braces survive copying and formatting.
+- **Every string takes `{value}`.** Rejected. It changes the meaning of existing strings.
+- **`[1, 2, 3]` is always a `List`.** Rejected. It breaks existing arrays and allocates where nothing says so.
+
+## Unresolved questions
+
+- **Which release.** [TDP-2-020](/tdp/2-020/) limits 3.0.0 to breaking changes, so parts 1 to 4 need either an exception for 3.0.0 or a 3.x minor.
+- **Constants in a program without `main`.** Is "a constant `immut` is visible in functions, any other is not" clear to a beginner, or should no top-level variable be visible in a function?
+- **Semicolons.** Beginners forget them. Making them optional can silently change where a statement ends, so it needs its own proposal and evidence from the learner study.
+- **`List` without an import.** Should the most common collection be available everywhere, as `printline` is?
+- **`otherwise`** ends both the `give` expression and a `compare`. Is one of them renamed?
+- **Declarations.** [TDP-2-034](/tdp/2-034/) proposes `limit: int = 10;`. Which form does a first lesson teach?
+- **One taught spelling.** `fn` or `function`, `mut` or `mutable`: the documentation should choose one.
