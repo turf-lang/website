@@ -28,6 +28,7 @@ A `compare` may appear where a value is expected, and each arm yields a value.
 
 ```turf
 immut label = compare score {
+    ..0 => "invalid",
     0 => "none",
     1..10 => "few",
     10.. => "many",
