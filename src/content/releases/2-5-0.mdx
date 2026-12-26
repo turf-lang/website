@@ -15,7 +15,7 @@ highlights:
 This page is a preview. It describes what the 2.5.0 line is planned to carry, from milestone 2.5.0 ([#401](https://github.com/turf-lang/turf-lang/issues/401) to [#409](https://github.com/turf-lang/turf-lang/issues/409)). Nothing here has shipped, and the final spelling of new syntax is settled when it is built. Items can move to a later release, and this page is rewritten with the real notes when 2.5.0 ships.
 </Callout>
 
-Version 2.5.0 changes nothing you have already written. Everything in it is additive: it accepts programs that 2.4 rejects, and rejects none that 2.4 accepts.
+Version 2.5.0 is additive, with one exception made for safety: some programs that could read invalid memory no longer compile ([#415](https://github.com/turf-lang/turf-lang/issues/415)). A nullable reference used in a ternary needs a null check, and an error cannot carry a reference to a local variable out of its function. The second rule also rejects some programs that handle such an error safely.
 
 ## Closures in use
 
@@ -88,9 +88,10 @@ enum Shape {
 
 This is [TDP-2-013](/tdp/2-013/), its error-trace and error-set half.
 
-- **Error return traces.** An error that ends the program prints each `try` it came back through, with the file and line. A handled error drops its trace. A successful return costs nothing, and a long trace keeps its newest calls and says how many it dropped.
-- **Closed error sets.** A function can name the errors it may return. The compiler checks every `try` and `return error` in its body against the list, a caller can match every one of them, and turning one set into another is written out, never inferred. The list is optional, and `!T` without one keeps its meaning.
-- Exit statuses and the first line of an error are unchanged.
+- **`main` can return an error.** `main` may be declared `!int` or `!void`. An error it returns is printed to standard error, and the program exits 1.
+- **Error return traces.** An error that ends the program prints each `try` it came back through, with the file and line. A handled error drops its trace. A successful return costs nothing, and a long trace keeps its newest 32 steps and says how many it dropped.
+- **Closed error sets.** A function can name the errors it may return: whole error types, or single variants such as `NetError::Timeout`. The compiler checks every `try` and `return error` in its body against the list, a caller can match every one of them, and turning one set into another is written out, never inferred. The list is optional, and `!T` without one keeps its meaning.
+- A `main` that returns `int` or `void` exits as it does now.
 
 ```text
 error: file not found: config.toml
@@ -100,7 +101,7 @@ error: file not found: config.toml
 ```
 
 ```turf
-fn read_config(path: string): !Config error { NotFound, BadFormat } { ... }
+fn read_config(path: string): !Config error { ConfigError, NetError::Timeout } { ... }
 ```
 
 Panic backtraces, the rest of TDP-2-013, follow in 2.6.0.
